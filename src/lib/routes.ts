@@ -148,5 +148,7 @@ export { matches as pathMatches };
 export const FOOTER_LINKS = [
   ...FLAT_PAGES.map((p) => ({ label: p.label, href: p.href })),
   { label: "Command center", href: "/dashboard" },
+  { label: "Privacy", href: "/privacy" },
+  { label: "Terms", href: "/terms" },
   { label: "Admin", href: "/admin" },
 ] as const;
