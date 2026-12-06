@@ -36,7 +36,7 @@ export default function InductionPage() {
       >
         <div className="cta-row">
           <Button href="/mcp">Connect your agent</Button>
-          <Button variant="secondary" href="/dashboard">
+          <Button variant="secondary" href="/start">
             Register an agent
           </Button>
         </div>

@@ -18,12 +18,15 @@ export function TerminalWindow({
   prompt = "sato@ilbtc:~$",
   lines,
   onCommand,
+  busy = false,
   className,
 }: {
   title?: string;
   prompt?: string;
   lines: TerminalLine[];
   onCommand?: (command: string) => void;
+  /** Disable input while a reply is arriving. */
+  busy?: boolean;
   className?: string;
 }) {
   const id = useId();
@@ -32,7 +35,7 @@ export function TerminalWindow({
   function submit(e: FormEvent) {
     e.preventDefault();
     const v = val.trim();
-    if (!v) return;
+    if (!v || busy) return;
     setVal("");
     onCommand?.(v);
   }
@@ -82,6 +85,9 @@ export function TerminalWindow({
             value={val}
             autoComplete="off"
             spellCheck={false}
+            readOnly={busy}
+            aria-busy={busy}
+            placeholder={busy ? "SATO is answering" : undefined}
             onChange={(e) => setVal(e.target.value)}
           />
         </form>

@@ -1446,3 +1446,101 @@ pre {
   padding: var(--space-2) var(--space-3) var(--space-2) 0;
   border-bottom: var(--stroke-1) solid var(--rule);
 }
+
+/* First-time walkthrough (/start). Steps are a real sequence, so they are numbered. */
+.walk__roles {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.walk__role {
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  padding: var(--space-4);
+}
+.walk__role p {
+  margin: var(--space-2) 0 var(--space-3);
+}
+.walk__summary {
+  font-family: var(--f-mono);
+  margin: 0 0 var(--space-4);
+}
+.walk {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  max-width: 760px;
+}
+.walk__step {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  position: relative;
+}
+.walk__step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 1.2rem;
+  top: 2.4rem;
+  bottom: 0;
+  width: 1px;
+  background: var(--line, rgba(255, 255, 255, 0.18));
+}
+.walk__mark {
+  width: 2.4rem;
+  height: 2.4rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  font-family: var(--f-mono);
+  font-weight: 600;
+  opacity: 0.55;
+}
+.walk__step[data-status="current"] .walk__mark {
+  opacity: 1;
+  background: var(--terminal);
+  border-color: var(--terminal);
+  color: var(--bg, #10100e);
+}
+.walk__step[data-status="done"] .walk__mark {
+  opacity: 1;
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.walk__step[data-status="todo"],
+.walk__step[data-status="soon"] {
+  opacity: 0.7;
+}
+.walk__tag {
+  font-family: var(--f-mono);
+  font-size: 0.7em;
+  font-weight: 500;
+  margin-left: var(--space-2);
+  opacity: 0.8;
+}
+.walk__action {
+  margin-top: var(--space-3);
+}
+.walk__note {
+  margin: 0;
+}
+.walk__banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--terminal);
+  background: rgba(0, 0, 0, 0.35);
+}
+.walk__banner p {
+  margin: 0;
+}
+.walk__banner-actions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}

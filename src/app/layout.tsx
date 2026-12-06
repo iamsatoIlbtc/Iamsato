@@ -5,6 +5,7 @@ import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SectionNav } from "@/components/site/SectionNav";
 import { NextStep } from "@/components/site/NextStep";
+import { WelcomeBanner } from "@/components/site/WelcomeBanner";
 import { Button } from "@/components/ui";
 import { PRIMARY_NAV } from "@/lib/routes";
 
@@ -58,6 +59,9 @@ export default function RootLayout({
           items={[...PRIMARY_NAV]}
           right={
             <>
+              <Button size="sm" variant="primary" href="/start">
+                Start here
+              </Button>
               <Button size="sm" variant="secondary" href="/dashboard">
                 Command center
               </Button>
@@ -65,6 +69,7 @@ export default function RootLayout({
           }
         />
         <SectionNav />
+        <WelcomeBanner />
         <main id="main">
           {children}
           <NextStep />

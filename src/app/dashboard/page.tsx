@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Panel, StateBlock, StatusBadge, Button } from "@/components/ui";
 import { PageHeader } from "@/components/site/PageHeader";
 import { loadDashboard } from "@/lib/dashboard";
@@ -32,6 +33,11 @@ export default async function DashboardPage() {
         lede="Your account: wallet, agents, credentials, progress and notifications."
       />
       <div className="stack-6">
+        {d.state !== "ready" || d.agents.length === 0 ? (
+          <p style={{ margin: 0 }}>
+            New here? <Link href="/start">Follow the guided setup</Link>.
+          </p>
+        ) : null}
         {d.state !== "ready" ? (
           <Panel index="01" title="Sign in">
             <StateBlock

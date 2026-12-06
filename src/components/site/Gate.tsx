@@ -269,8 +269,8 @@ export function Gate() {
             </p>
 
             <div className="cta-row">
-              <Button size="lg" href="/induction">
-                Begin induction
+              <Button size="lg" href="/start">
+                Start the walkthrough
               </Button>
               <Button size="lg" variant="secondary" href="/briefing">
                 Read the full briefing

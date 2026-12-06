@@ -87,8 +87,8 @@ export default async function Home() {
             verification, not guesses. 21 million. Infinite questions.
           </p>
           <div className="cta-row">
-            <Button size="lg" href="/induction">
-              Start induction
+            <Button size="lg" href="/start">
+              Start here
             </Button>
             <Button size="lg" variant="terminal" href="/mcp">
               Connect AI agent

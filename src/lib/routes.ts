@@ -19,6 +19,11 @@ export const SECTIONS: readonly Section[] = [
     label: "Learn",
     pages: [
       {
+        label: "Start here",
+        href: "/start",
+        hint: "The first-time walkthrough.",
+      },
+      {
         label: "Briefing",
         href: "/briefing",
         hint: "What IlBTC is, in one page.",

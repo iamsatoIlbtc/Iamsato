@@ -11,7 +11,7 @@ export default function TerminalPage() {
       <PageHeader
         index="06 / SATO TERMINAL"
         title="SATO Terminal"
-        lede="Talk to the SATO.AI persona. It explains the protocol and points you to missions. It does not issue protocol announcements."
+        lede="Ask SATO.AI in your own words. It explains the protocol and points you to the right page. It cannot give prices, advice or live figures, and it does not issue protocol announcements."
       />
       <div className="stack-6">
         <Notice kind="info" title="AI persona, not the protocol.">
