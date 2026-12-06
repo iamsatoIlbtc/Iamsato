@@ -70,3 +70,30 @@ describe("backend-only tables", () => {
     });
   }
 });
+
+describe("backend role without Supabase default privileges", () => {
+  it("can use every public table, and clients keep only what the policies grant", async () => {
+    const bare = await freshDb({ defaultGrants: false });
+    try {
+      const r = await bare.query(`
+        select count(*)::int as tables,
+               count(*) filter (where has_table_privilege('service_role', c.oid, 'select'))::int as svc_select,
+               count(*) filter (where has_table_privilege('service_role', c.oid, 'insert'))::int as svc_insert,
+               count(*) filter (where has_table_privilege('anon', c.oid, 'insert'))::int as anon_insert,
+               count(*) filter (where has_table_privilege('authenticated', c.oid, 'delete'))::int as auth_delete
+          from pg_class c join pg_namespace n on n.oid = c.relnamespace
+         where n.nspname = 'public' and c.relkind = 'r'`);
+      const row = r.rows[0] as Record<string, number>;
+      expect(row.tables).toBeGreaterThan(30);
+      expect(row.svc_select).toBe(row.tables);
+      expect(row.svc_insert).toBe(row.tables);
+      expect(row.anon_insert).toBe(0);
+      const wallets = await bare.query(
+        "select has_table_privilege('authenticated', 'public.wallets', 'insert') as w",
+      );
+      expect((wallets.rows[0] as { w: boolean }).w).toBe(false);
+    } finally {
+      await bare.close();
+    }
+  });
+});
