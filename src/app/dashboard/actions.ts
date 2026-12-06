@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { adminClient } from "@/lib/supabase/admin";
 import { sessionClient } from "@/lib/supabase/server";
+import { withinLimit } from "@/lib/rate-limit";
 import { addressFromIdentity } from "@/lib/auth/wallet";
 import {
   DEFAULT_SCOPES,
@@ -50,6 +51,8 @@ async function tick(
 export async function linkWallet(): Promise<ActionState> {
   const w = await who();
   if ("error" in w) return { error: w.error };
+  if (!(await withinLimit("link", w.user.id, 3600, 20)))
+    return { error: "Too many attempts. Try again later." };
   const { data } = await w.db.auth.getUserIdentities();
   const identity = data?.identities?.find((i) => i.provider === "web3");
   const address = identity ? addressFromIdentity(identity) : null;
@@ -93,6 +96,8 @@ export async function registerAgent(
   const w = await who();
   if ("error" in w) return { error: w.error };
 
+  if (!(await withinLimit("register", w.user.id, 3600, 5)))
+    return { error: "Too many registrations. Try again in an hour." };
   const parsed = agentInput.safeParse(Object.fromEntries(form));
   if (!parsed.success)
     return { error: "Check the name (2 to 60 characters) and try again." };
@@ -152,6 +157,8 @@ export async function issueCredential(
   const w = await who();
   if ("error" in w) return { error: w.error };
 
+  if (!(await withinLimit("credential", w.user.id, 3600, 10)))
+    return { error: "Too many credentials issued. Try again in an hour." };
   const agentId = String(form.get("agent_id") ?? "");
   const label =
     String(form.get("label") ?? "")

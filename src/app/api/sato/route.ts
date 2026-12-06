@@ -1,6 +1,7 @@
 import { streamText } from "ai";
 import { SATO_SYSTEM } from "@/lib/sato/persona";
 import { chatBody, makeLimiter, recentTurns } from "@/lib/sato/chat";
+import { hashKey, withinLimit } from "@/lib/rate-limit";
 
 export const maxDuration = 30;
 
@@ -25,8 +26,12 @@ export async function POST(req: Request) {
   }
   if (!parsed.success) return json(400, "Messages are missing or too long.");
 
-  const key = who(req);
-  if (!perMinute(key) || !perDay(key))
+  const key = hashKey(who(req));
+  // The shared database limit is the real one. The in-memory limit is a second, cheaper guard.
+  const shared =
+    (await withinLimit("sato", key, 60, 8)) &&
+    (await withinLimit("sato", key, 86400, 60));
+  if (!shared || !perMinute(key) || !perDay(key))
     return json(429, "Too many messages. Wait a moment and ask again.");
 
   const messages = recentTurns(parsed.data.messages);

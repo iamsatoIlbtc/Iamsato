@@ -1,5 +1,9 @@
 # Only the settings declared here are pushed to the linked project; everything else is left as it is.
 project_id = "unwrrzgcqlcjzrzcxdgp"
 
+[auth]
+site_url = "https://ilbtclabs.vercel.app"
+additional_redirect_urls = ["http://localhost:3100", "https://ilbtclabs.vercel.app"]
+
 [auth.web3.ethereum]
 enabled = true

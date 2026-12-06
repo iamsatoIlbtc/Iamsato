@@ -97,3 +97,45 @@ describe("backend role without Supabase default privileges", () => {
     }
   });
 });
+
+describe("rate_limit_hit", () => {
+  const hit = (bucket: string, max: number) =>
+    as(db, { role: "service_role" }, async () => {
+      const r = await db.query(
+        "select public.rate_limit_hit($1, 3600, $2) as ok",
+        [bucket, max],
+      );
+      return (r.rows[0] as { ok: boolean }).ok;
+    });
+
+  it("allows up to the limit in a window, then refuses", async () => {
+    expect([
+      await hit("t1", 2),
+      await hit("t1", 2),
+      await hit("t1", 2),
+    ]).toEqual([true, true, false]);
+  });
+  it("keeps buckets independent", async () => {
+    expect(await hit("t2", 1)).toBe(true);
+    expect(await hit("t3", 1)).toBe(true);
+    expect(await hit("t2", 1)).toBe(false);
+  });
+  it("rejects nonsense arguments", async () => {
+    await expect(
+      as(db, { role: "service_role" }, () =>
+        db.query("select public.rate_limit_hit('x', 0, 5)"),
+      ),
+    ).rejects.toThrow(/invalid rate limit/);
+  });
+  it("cannot be called by clients", async () => {
+    for (const actor of [
+      { role: "anon" } as const,
+      { role: "authenticated", uid: U1 } as const,
+    ])
+      await expect(
+        as(db, actor, () =>
+          db.query("select public.rate_limit_hit('x', 60, 5)"),
+        ),
+      ).rejects.toThrow(DENIED);
+  });
+});
