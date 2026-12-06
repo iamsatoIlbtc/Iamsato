@@ -1,0 +1,5 @@
+# Only the settings declared here are pushed to the linked project; everything else is left as it is.
+project_id = "unwrrzgcqlcjzrzcxdgp"
+
+[auth.web3.ethereum]
+enabled = true
