@@ -1,0 +1,155 @@
+/* IlBTC design tokens. Source of truth: the IlBTC Design System artifact (tokens.json). */
+:root,
+[data-theme="terminal"] {
+  color-scheme: dark;
+  --bg: #10100e;
+  --surface: #1a1916;
+  --surface-high: #24221e;
+  --ink: #f1dcb3;
+  --ink-muted: #b8a488;
+  --rule: #7a6558;
+  --bronze: #665047;
+  --red: #a52c23;
+  --on-red: #f1dcb3;
+  --red-signal: #e8685b;
+  --terminal: #84b98a;
+  --simulated: #d9a441;
+  --gold: #d6a94a;
+  --focus: #f1dcb3;
+  --scanline: rgba(132, 185, 138, 0.07);
+  --shadow-stamp: 4px 4px 0 #665047;
+}
+
+[data-theme="dossier"] {
+  color-scheme: light;
+  --bg: #f1dcb3;
+  --surface: #faf0da;
+  --surface-high: #e6cf9f;
+  --ink: #10100e;
+  --ink-muted: #665047;
+  --rule: #665047;
+  --bronze: #665047;
+  --red: #a52c23;
+  --on-red: #f1dcb3;
+  --red-signal: #a52c23;
+  --terminal: #2f5d3a;
+  --simulated: #7a5200;
+  --gold: #8a6a1c;
+  --focus: #10100e;
+  --scanline: rgba(16, 16, 14, 0.05);
+  --shadow-stamp: 4px 4px 0 #10100e;
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-none: 0;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --stroke-1: 1px;
+  --stroke-2: 2px;
+  --stroke-4: 4px;
+  --font-display: var(--f-display), Impact, "Arial Narrow", sans-serif;
+  --font-body: var(--f-body), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--f-mono), "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+.display-1 {
+  font-family: var(--font-display);
+  font-size: 96px;
+  line-height: 88px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.display-2 {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: 60px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.heading-1 {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.heading-2 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.heading-3 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.body-lg {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+}
+.body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+.caption {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.term {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+}
+.term-sm {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 720px) {
+  .display-1 {
+    font-size: 56px;
+    line-height: 54px;
+  }
+  .display-2 {
+    font-size: 44px;
+    line-height: 44px;
+  }
+  .heading-1 {
+    font-size: 32px;
+    line-height: 36px;
+  }
+}
