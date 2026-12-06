@@ -88,3 +88,20 @@ Then, in a browser with a wallet extension, open `http://localhost:3100/dashboar
 ## Done means
 
 Migrations applied, `.env.local` filled in, Web3 provider on, and the six dashboard checks above pass. Report back with the result of each check and any error text, without any key values.
+
+## Update: state after the database was built
+
+The eight migrations are already applied to the live project, but the remote history holds generated timestamps (`20261206192525` to `20261206193636`) instead of the local versions (`20261205000001` to `20261205000008`). Do not re-run them and do not reset the database. Reconcile the history, then push only the new migration:
+
+```bash
+npx supabase login
+npx supabase link --project-ref unwrrzgcqlcjzrzcxdgp
+npx supabase migration list            # compare local and remote columns
+# mark each remote generated version as reverted, and each local version as applied:
+npx supabase migration repair --status reverted 20261206192525 20261206193230 20261206193259 20261206193343 20261206193435 20261206193505 20261206193546 20261206193636
+npx supabase migration repair --status applied 20261205000001 20261205000002 20261205000003 20261205000004 20261205000005 20261205000006 20261205000007 20261205000008
+npx supabase migration list            # every row should now match
+npx supabase db push                   # applies only 20261207000001_harden_definer_functions.sql
+```
+
+New migration `20261207000001_harden_definer_functions.sql` revokes client access to `agent_active_stake`, `agent_rank_of` and `agent_epoch_streak` (they leaked any agent's stake or rank to anyone holding its id). `is_admin`, `is_moderator` and `is_not_banned` stay executable on purpose: policies call them, they only describe the caller, and they cannot be SECURITY INVOKER without recursing through the profiles policies. After pushing, re-run the Supabase security advisor and expect those three to remain as accepted findings.
