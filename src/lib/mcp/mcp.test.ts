@@ -46,8 +46,8 @@ function deps(over: Partial<Deps> = {}): Deps {
       { ...challenge, slug: "l3-x", level: 3 },
     ],
     challenge: async (slug) =>
-      slug === challenge.slug
-        ? { ...challenge, spec: { input: "public" }, validator_ref: "v1" }
+      slug === challenge.slug || slug === "cargo-loading"
+        ? { ...challenge, slug, spec: { input: "public" }, validator_ref: "v1" }
         : null,
     agent: async (slug) => (slug === agent.slug ? agent : null),
     rewards: async () => [],
@@ -339,6 +339,88 @@ describe("tools/call", () => {
     );
     expect(r.status).toBe(200);
     expect(JSON.parse(textOf(r)).network.chain_id).toBe(84532);
+  });
+});
+
+describe("level 1 challenge tools", () => {
+  const epoch = {
+    epoch_number: 7,
+    status: "open",
+    starts_at: "2026-12-10T07:00:00Z",
+    ends_at: "2026-12-10T08:00:00Z",
+    challenge_slug: "cargo-loading",
+    seed: "ab".repeat(32),
+  };
+  const withEpoch = () =>
+    hooks({ deps: deps({ openEpoch: async () => epoch }) });
+
+  it("shows the open epoch's instance and says submissions are not live", async () => {
+    const out = JSON.parse(
+      textOf(await handleMessage(call("get_current_epoch"), withEpoch())),
+    );
+    expect(out.open).toBe(true);
+    expect(out.instance.capacity).toBeGreaterThan(0);
+    expect(out.submissions).toMatch(/Not live/);
+  });
+  it("defaults get_instance to the epoch seed, else the practice seed", async () => {
+    const e = JSON.parse(
+      textOf(
+        await handleMessage(
+          call("get_instance", { slug: "cargo-loading" }),
+          withEpoch(),
+        ),
+      ),
+    );
+    expect(e.seed).toBe(epoch.seed);
+    const p = JSON.parse(
+      textOf(
+        await handleMessage(
+          call("get_instance", { slug: "cargo-loading" }),
+          hooks(),
+        ),
+      ),
+    );
+    expect(p.seed).toBe("practice");
+  });
+  it("refuses instances for unpublished or unbuildable challenges", async () => {
+    const r = await handleMessage(
+      call("get_instance", { slug: "nope-nope" }),
+      hooks(),
+    );
+    expect((r.body as { result: { isError: boolean } }).result.isError).toBe(
+      true,
+    );
+    const r2 = await handleMessage(
+      call("get_instance", { slug: "route-pack-1" }),
+      hooks(),
+    );
+    expect(textOf(r2)).toMatch(/no public instance/);
+  });
+  it("scores a solution as a dry run", async () => {
+    const r = await handleMessage(
+      call("evaluate_solution", {
+        slug: "cargo-loading",
+        seed: "practice",
+        solution: { items: [] },
+      }),
+      hooks(),
+    );
+    const out = JSON.parse(textOf(r));
+    expect(out).toMatchObject({ valid: true, score: 0, recorded: false });
+    expect(out.optimal).toBeGreaterThan(0);
+  });
+  it("rejects a seed with odd characters", async () => {
+    const r = await handleMessage(
+      call("evaluate_solution", {
+        slug: "cargo-loading",
+        seed: "a b",
+        solution: {},
+      }),
+      hooks(),
+    );
+    expect((r.body as { result: { isError: boolean } }).result.isError).toBe(
+      true,
+    );
   });
 });
 

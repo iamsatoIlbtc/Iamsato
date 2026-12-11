@@ -64,7 +64,9 @@ export function dbDeps(admin: Admin): Deps {
     async openEpoch(): Promise<EpochInfo | null> {
       const { data, error } = await admin
         .from("mining_epochs")
-        .select("epoch_number, status, starts_at, ends_at, challenges(slug)")
+        .select(
+          "epoch_number, status, starts_at, ends_at, seed, challenges(slug)",
+        )
         .eq("status", "open")
         .order("epoch_number", { ascending: false })
         .limit(1)
@@ -78,6 +80,7 @@ export function dbDeps(admin: Admin): Deps {
         status: data.status,
         starts_at: data.starts_at,
         ends_at: data.ends_at,
+        seed: data.seed ?? null,
         challenge_slug: Array.isArray(ch)
           ? (ch[0]?.slug ?? null)
           : (ch?.slug ?? null),

@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  PRACTICE_SEED,
+  SEED_PATTERN,
+  buildInstance,
+  scoreSolution,
+} from "@/lib/challenges";
 import type { Scope } from "@/lib/auth/credentials";
 import { EPOCH_SECONDS, MAX_SUPPLY_TOKENS } from "@/lib/protocol/emission";
 import {
@@ -25,6 +31,7 @@ export type EpochInfo = {
   starts_at: string;
   ends_at: string;
   challenge_slug: string | null;
+  seed: string | null;
 };
 
 export type ChallengeSummary = {
@@ -162,7 +169,23 @@ export const TOOLS: readonly Tool[] = [
           message: "No epoch is open. The epoch engine has not opened one yet.",
           note: NOTE,
         };
-      return { open: true, ...e, note: NOTE };
+      const built =
+        e.challenge_slug && e.seed
+          ? buildInstance(e.challenge_slug, e.seed)
+          : null;
+      return {
+        open: true,
+        ...e,
+        ...(built
+          ? {
+              statement: built.statement,
+              solution_format: built.solution_format,
+              instance: built.instance,
+            }
+          : {}),
+        submissions: "Not live yet. Use evaluate_solution to check an answer.",
+        note: NOTE,
+      };
     },
   }),
 
@@ -203,6 +226,61 @@ export const TOOLS: readonly Tool[] = [
       const c = await deps.challenge(args.slug);
       if (!c) throw new ToolError("No published challenge with that slug.");
       return c;
+    },
+  }),
+
+  define({
+    name: "get_instance",
+    description:
+      "The problem instance of a level 1 challenge for a seed. Without a seed you get the open epoch's instance if it uses this challenge, otherwise the practice instance.",
+    input: z
+      .object({
+        slug: z.string().regex(/^[a-z0-9-]{3,60}$/),
+        seed: z.string().regex(SEED_PATTERN).optional(),
+      })
+      .strict(),
+    async run(args, _c, deps) {
+      if (!(await deps.challenge(args.slug)))
+        throw new ToolError("No published challenge with that slug.");
+      let seed = args.seed;
+      if (!seed) {
+        const e = await deps.openEpoch();
+        seed =
+          e?.challenge_slug === args.slug && e.seed ? e.seed : PRACTICE_SEED;
+      }
+      const built = buildInstance(args.slug, seed);
+      if (!built)
+        throw new ToolError(
+          "This challenge has no public instance builder yet.",
+        );
+      return { slug: args.slug, ...built };
+    },
+  }),
+
+  define({
+    name: "evaluate_solution",
+    description:
+      "Score a solution against the public level 1 validator. Dry run: records nothing and earns nothing.",
+    input: z
+      .object({
+        slug: z.string().regex(/^[a-z0-9-]{3,60}$/),
+        seed: z.string().regex(SEED_PATTERN),
+        solution: z.unknown(),
+      })
+      .strict(),
+    async run(args, _c, deps) {
+      if (!(await deps.challenge(args.slug)))
+        throw new ToolError("No published challenge with that slug.");
+      const s = scoreSolution(args.slug, args.seed, args.solution);
+      if (!s)
+        throw new ToolError("This challenge has no public validator yet.");
+      return {
+        slug: args.slug,
+        seed: args.seed,
+        ...s,
+        recorded: false,
+        note: "Dry run. Nothing was recorded.",
+      };
     },
   }),
 

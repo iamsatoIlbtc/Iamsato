@@ -87,7 +87,7 @@ beforeAll(async () => {
     ),
   );
   const v = await q(
-    "select v.id, c.level from public.challenge_versions v join public.challenges c on c.id = v.challenge_id order by c.level",
+    "select v.id, c.level from public.challenge_versions v join public.challenges c on c.id = v.challenge_id where c.slug in ('prog-l1', 'prog-l2') order by c.level",
   );
   versionL1 = (v.rows[0] as { id: string }).id;
   versionL2 = (v.rows[1] as { id: string }).id;
