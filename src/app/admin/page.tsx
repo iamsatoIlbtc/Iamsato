@@ -10,6 +10,7 @@ import {
 import { sessionClient } from "@/lib/supabase/server";
 import { closeReport } from "../forum/actions";
 import { SettingForm } from "./Forms";
+import { editDraft, publishDraft, rejectDraft } from "./actions";
 
 export const metadata: Metadata = {
   title: "Administration",
@@ -24,6 +25,13 @@ type Report = {
   thread: { id: string; title: string } | null;
   post: { id: string; thread_id: string; body_md: string } | null;
   reporter: { username: string | null } | null;
+};
+type Draft = {
+  id: string;
+  body: string;
+  model: string;
+  created_at: string;
+  thread: { id: string; title: string } | null;
 };
 type AuditRow = {
   id: number;
@@ -71,7 +79,7 @@ export default async function AdminPage() {
   if (role !== "admin" && role !== "moderator") return <Denied />;
   const isAdmin = role === "admin";
 
-  const [reportsRes, settingsRes, auditRes] = await Promise.all([
+  const [reportsRes, settingsRes, auditRes, draftsRes] = await Promise.all([
     db
       .from("forum_reports")
       .select(
@@ -93,7 +101,16 @@ export default async function AdminPage() {
           .order("id", { ascending: false })
           .limit(50)
       : Promise.resolve({ data: [] }),
+    isAdmin
+      ? db
+          .from("sato_drafts")
+          .select("id,body,model,created_at,thread:forum_threads(id,title)")
+          .eq("status", "pending")
+          .order("created_at")
+          .limit(20)
+      : Promise.resolve({ data: [] }),
   ]);
+  const drafts = (draftsRes.data ?? []) as unknown as Draft[];
   const reports = (reportsRes.data ?? []) as unknown as Report[];
   const settings = new Map(
     (settingsRes.data ?? []).map((s) => [s.key, String(s.value)]),
@@ -175,6 +192,67 @@ export default async function AdminPage() {
             <Link href="/forum">open the forum</Link>.
           </p>
         </Panel>
+
+        {isAdmin ? (
+          <Panel index="01b" title="SATO.AI reply drafts" status="experimental">
+            {drafts.length === 0 ? (
+              <StateBlock kind="empty" title="No drafts waiting">
+                A daily run drafts replies for threads that need one. Nothing is
+                posted until you approve it here.
+              </StateBlock>
+            ) : (
+              <div className="stack-4">
+                {drafts.map((d) => (
+                  <article key={d.id} className="stack-3">
+                    <p style={{ margin: 0 }}>
+                      <strong>{d.thread?.title ?? "A thread"}</strong>{" "}
+                      <span className="muted">drafted by {d.model || "a model"}</span>
+                    </p>
+                    <form action={editDraft} className="stack-3">
+                      <input type="hidden" name="id" value={d.id} />
+                      <label>
+                        <span className="caption muted">Reply as SATO.AI (AI persona)</span>
+                        <textarea
+                          name="body"
+                          defaultValue={d.body}
+                          rows={6}
+                          maxLength={2000}
+                          style={{ width: "100%" }}
+                        />
+                      </label>
+                      <Button type="submit" variant="ghost" size="sm">
+                        Save wording
+                      </Button>
+                    </form>
+                    <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                      {d.thread ? (
+                        <Button href={`/forum/${d.thread.id}`} variant="ghost" size="sm">
+                          Open thread
+                        </Button>
+                      ) : null}
+                      <form action={publishDraft}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <Button type="submit" variant="secondary" size="sm">
+                          Publish as AI persona
+                        </Button>
+                      </form>
+                      <form action={rejectDraft}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <Button type="submit" variant="ghost" size="sm">
+                          Reject
+                        </Button>
+                      </form>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+            <p className="caption muted">
+              Published replies are labelled as an AI persona and recorded in the
+              audit log with your name as the approver.
+            </p>
+          </Panel>
+        ) : null}
 
         {isAdmin ? (
           <>

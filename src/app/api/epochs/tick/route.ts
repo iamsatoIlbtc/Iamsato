@@ -1,4 +1,5 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
+import { cronAuthorised } from "@/lib/cron-auth";
 import { adminClient } from "@/lib/supabase/admin";
 import { epochAt, parseGenesis, planTick } from "@/lib/protocol/epochs";
 
@@ -8,17 +9,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const reply = (status: number, body: unknown) =>
   Response.json(body, { status, headers: NO_STORE });
 
-/** Bearer CRON_SECRET, compared in constant time. Vercel schedules send it automatically. */
-function authorised(req: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || secret.length < 16) return false;
-  const got = Buffer.from(req.headers.get("authorization") ?? "");
-  const want = Buffer.from(`Bearer ${secret}`);
-  return got.length === want.length && timingSafeEqual(got, want);
-}
-
 async function tick(req: Request) {
-  if (!authorised(req)) return reply(401, { error: "Not authorised." });
+  if (!cronAuthorised(req)) return reply(401, { error: "Not authorised." });
   const admin = adminClient();
   if (!admin) return reply(503, { error: "The backend is not configured." });
 

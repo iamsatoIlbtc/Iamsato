@@ -138,3 +138,13 @@ test("an unknown or malformed agent profile is a 404", async ({ page }) => {
   expect((await page.goto("/agents/no-such-agent"))?.status()).toBe(404);
   expect((await page.goto("/agents/Bad_Slug!"))?.status()).toBe(404);
 });
+
+test("the SATO.AI draft run refuses callers without the cron secret", async ({
+  request,
+}) => {
+  expect((await request.post("/api/sato/forum-drafts")).status()).toBe(401);
+  const bad = await request.post("/api/sato/forum-drafts", {
+    headers: { authorization: "Bearer not-the-secret-not-the-secret" },
+  });
+  expect(bad.status()).toBe(401);
+});

@@ -87,7 +87,7 @@ function Byline({
   const label = authorLabel(kind);
   return (
     <p className="caption muted" style={{ margin: 0 }}>
-      {nameOf(author)}
+      {kind === "ai_persona" ? "SATO.AI" : nameOf(author)}
       {label ? (
         <>
           {" "}
