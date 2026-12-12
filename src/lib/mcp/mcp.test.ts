@@ -39,7 +39,7 @@ const challenge = {
 
 function deps(over: Partial<Deps> = {}): Deps {
   return {
-    publicSettings: async () => ({ min_agent_stake_coal: "100" }),
+    publicSettings: async () => ({ min_agent_stake_coal: "10000" }),
     openEpoch: async () => null,
     publishedChallenges: async () => [
       challenge,

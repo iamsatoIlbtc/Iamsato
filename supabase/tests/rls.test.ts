@@ -183,7 +183,7 @@ describe("mining and rewards are backend-only", () => {
         [U1],
       );
       await q(`insert into public.agent_stakes (agent_id, owner_wallet, amount_coal, status, staked_at)
-               select id, '0x${"a".repeat(40)}', 100, 'active', now() from public.agents where slug = 'miner-1'`);
+               select id, '0x${"a".repeat(40)}', 10000, 'active', now() from public.agents where slug = 'miner-1'`);
       await q(`insert into public.mining_submissions (epoch_number, challenge_version_id, submitter_id, agent_id, commitment)
                select 8, v.id, '${U1}', (select id from public.agents where slug = 'miner-1'), '${"d".repeat(64)}'
                  from public.challenge_versions v limit 1`);
@@ -542,12 +542,13 @@ describe("staking, slashing and the research burn", () => {
     status: string,
     extra = "",
     forAgent = agentId,
+    amount = 100,
   ): Promise<string> {
     const r = await svc(() =>
       q(
         `insert into public.agent_stakes (agent_id, owner_wallet, amount_coal, status, staked_at ${extra ? ", " + extra.split("|")[0] : ""})
-         values ($1, $2, 100, $3, now() ${extra ? ", " + extra.split("|")[1] : ""}) returning id`,
-        [forAgent, WALLET, status],
+         values ($1, $2, $4, $3, now() ${extra ? ", " + extra.split("|")[1] : ""}) returning id`,
+        [forAgent, WALLET, status, amount],
       ),
     );
     return (r.rows[0] as { id: string }).id;
@@ -765,7 +766,8 @@ describe("staking, slashing and the research burn", () => {
       /insufficient active stake/i,
     );
 
-    await newStake("active", "", freshId);
+    // The minimum is 10,000 COAL, so the stake that qualifies must be at least that.
+    await newStake("active", "", freshId, 10000);
     const ok = await svc(() => q(submit("3")));
     expect(ok.affectedRows).toBe(1);
   });

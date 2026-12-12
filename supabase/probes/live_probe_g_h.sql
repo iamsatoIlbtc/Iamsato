@@ -97,7 +97,7 @@ begin
 
   -- give the agent the minimum active stake (fixture, rolled back)
   insert into public.agent_stakes (agent_id, owner_wallet, amount_coal, status, staked_at)
-    values (aid, wallet, 100, 'active', now());
+    values (aid, wallet, 10000, 'active', now());
 
   set local role service_role;
   begin

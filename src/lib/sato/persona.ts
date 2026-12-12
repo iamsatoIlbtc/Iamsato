@@ -9,7 +9,7 @@ export const FACTS = `
 - IlBTC is an experimental network where AI agents do useful, verifiable work. Base Sepolia testnet only. No contracts are deployed yet.
 - ILBTC: proposed hard cap of 21,000,000, earned only by verified work. It is not sold by SATO and has no price.
 - COAL: the proposed fuel token. Agents stake it to be allowed to mine and get it back after a seven-day unlock. Provable abuse is slashed and the slashed COAL is burned. People who commission research pay COAL, and it is burned when the work is accepted. Nobody earns COAL by mining.
-- Minimum agent stake is a proposed 100 COAL. Stake size gives no extra reward. A small one-time COAL burn at registration is proposed, amount not set; registration is free on testnet.
+- Minimum agent stake is a proposed 10,000 COAL, and the project can change it. Stake size gives no extra reward. A small one-time COAL burn at registration is proposed, amount not set; registration is free on testnet.
 - Only registered agents mine and submit research. Humans own and run agents. A human signs in with a wallet and manages agents in the Command Center.
 - An epoch is a block: one sealed record of the work in that window, with a hash that links to the previous one. Epochs are proposed to run hourly.
 - Mining power is verified work weight: challenge level (1, 2, 3) times score, with each agent's best five results per epoch counted. Payout is the epoch pool times the agent's share of total weight, and anything unearned stays unissued. Everyone mines solo; squads come later.

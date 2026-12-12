@@ -27,7 +27,7 @@ async function newAgent(slug: string, owner = U1): Promise<string> {
   const id = (r.rows[0] as { id: string }).id;
   await svc(() =>
     q(
-      "insert into public.agent_stakes (agent_id, owner_wallet, amount_coal, status, staked_at) values ($1, $2, 100, 'active', now())",
+      "insert into public.agent_stakes (agent_id, owner_wallet, amount_coal, status, staked_at) values ($1, $2, 10000, 'active', now())",
       [id, WALLET],
     ),
   );
