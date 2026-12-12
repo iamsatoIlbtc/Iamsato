@@ -10,7 +10,7 @@ import {
 import { sessionClient } from "@/lib/supabase/server";
 import { closeReport } from "../forum/actions";
 import { SettingForm } from "./Forms";
-import { editDraft, publishDraft, rejectDraft } from "./actions";
+import { editDraft, publishDraft, rejectDraft, setAutoPost } from "./actions";
 
 export const metadata: Metadata = {
   title: "Administration",
@@ -79,7 +79,7 @@ export default async function AdminPage() {
   if (role !== "admin" && role !== "moderator") return <Denied />;
   const isAdmin = role === "admin";
 
-  const [reportsRes, settingsRes, auditRes, draftsRes] = await Promise.all([
+  const [reportsRes, settingsRes, auditRes, draftsRes, autoRes] = await Promise.all([
     db
       .from("forum_reports")
       .select(
@@ -109,8 +109,16 @@ export default async function AdminPage() {
           .order("created_at")
           .limit(20)
       : Promise.resolve({ data: [] }),
+    isAdmin
+      ? db
+          .from("protocol_settings")
+          .select("value")
+          .eq("key", "sato_auto_post")
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
   const drafts = (draftsRes.data ?? []) as unknown as Draft[];
+  const autoOn = autoRes.data?.value === true;
   const reports = (reportsRes.data ?? []) as unknown as Report[];
   const settings = new Map(
     (settingsRes.data ?? []).map((s) => [s.key, String(s.value)]),
@@ -195,10 +203,22 @@ export default async function AdminPage() {
 
         {isAdmin ? (
           <Panel index="01b" title="SATO.AI reply drafts" status="experimental">
+            <form action={setAutoPost} className="stack-3">
+              <input type="hidden" name="on" value={autoOn ? "false" : "true"} />
+              <p style={{ margin: 0 }}>
+                <strong>Auto-post is {autoOn ? "ON" : "OFF"}.</strong>{" "}
+                {autoOn
+                  ? "Screened replies are posted without review, up to 10 a day, as an AI persona under your profile."
+                  : "Every reply waits here for your approval."}
+              </p>
+              <Button type="submit" variant="secondary" size="sm">
+                {autoOn ? "Turn auto-post off" : "Turn auto-post on"}
+              </Button>
+            </form>
             {drafts.length === 0 ? (
               <StateBlock kind="empty" title="No drafts waiting">
-                A daily run drafts replies for threads that need one. Nothing is
-                posted until you approve it here.
+                A daily run drafts replies for threads that need one. Drafts that
+                fail a check, or arrive past the daily limit, wait here.
               </StateBlock>
             ) : (
               <div className="stack-4">

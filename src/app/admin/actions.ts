@@ -77,3 +77,12 @@ export async function editDraft(form: FormData): Promise<void> {
   await a.db.from("sato_drafts").update({ body: body.data }).eq("id", id.data);
   revalidatePath("/admin");
 }
+
+/** Switch SATO.AI auto-posting on or off. The database checks the admin role and audits the change. */
+export async function setAutoPost(form: FormData): Promise<void> {
+  const on = form.get("on") === "true";
+  const a = await adminDb();
+  if ("error" in a) return;
+  await a.db.rpc("sato_set_auto_post", { p_on: on });
+  revalidatePath("/admin");
+}

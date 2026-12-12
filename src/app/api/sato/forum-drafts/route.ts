@@ -17,8 +17,9 @@ const reply = (status: number, body: unknown) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 /**
- * Draft SATO.AI replies for threads that need one. Nothing is posted: each draft waits in the admin
- * panel until an admin approves it. Protected by CRON_SECRET like the epoch tick.
+ * Draft SATO.AI replies for threads that need one. Each draft waits in the admin panel for approval,
+ * unless an admin has switched auto-post on; then the database publishes it (10 a day at most).
+ * Protected by CRON_SECRET like the epoch tick.
  */
 async function run(req: Request) {
   if (!cronAuthorised(req)) return reply(401, { error: "Not authorised." });
@@ -62,7 +63,21 @@ async function run(req: Request) {
     new Date(),
   );
 
-  const out = { considered: threads.length, drafted: 0, dropped: 0, failed: 0 };
+  const { data: flag } = await admin
+    .from("protocol_settings")
+    .select("value")
+    .eq("key", "sato_auto_post")
+    .maybeSingle();
+  const auto = flag?.value === true;
+
+  const out = {
+    considered: threads.length,
+    auto_post: auto,
+    drafted: 0,
+    auto_posted: 0,
+    dropped: 0,
+    failed: 0,
+  };
   for (const t of chosen) {
     try {
       const { text } = await generateText({
@@ -77,11 +92,24 @@ async function run(req: Request) {
         out.dropped++;
         continue;
       }
-      const { error } = await admin
+      const { data: row, error } = await admin
         .from("sato_drafts")
-        .insert({ thread_id: t.id, body: screened.text, model: MODEL });
-      if (error) out.failed++;
-      else out.drafted++;
+        .insert({ thread_id: t.id, body: screened.text, model: MODEL })
+        .select("id")
+        .single();
+      if (error || !row) {
+        out.failed++;
+        continue;
+      }
+      out.drafted++;
+      if (auto) {
+        // If any database check refuses (daily limit, locked thread, author not an admin), the draft
+        // simply stays in the review queue.
+        const { error: pubError } = await admin.rpc("sato_auto_publish", {
+          p_draft: row.id,
+        });
+        if (!pubError) out.auto_posted++;
+      }
     } catch {
       out.failed++;
     }

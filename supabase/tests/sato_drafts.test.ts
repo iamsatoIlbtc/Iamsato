@@ -142,3 +142,86 @@ describe("SATO.AI drafts", () => {
     await asUser(ADMIN, () => q("select public.sato_reject_draft($1)", [id]));
   });
 });
+
+describe("SATO.AI auto-post", () => {
+  const auto = (id: string) =>
+    as(db, { role: "service_role" }, () => q("select public.sato_auto_publish($1) as p", [id]));
+  const aThread = async () => {
+    const cat = (await q("select id from public.forum_categories where slug = 'general'"))
+      .rows[0] as { id: string };
+    return (
+      (
+        await q(
+          "insert into public.forum_threads (category_id, author_id, title, body_md) values ($1, $2, 'Test thread', 'body') returning id",
+          [cat.id, U1],
+        )
+      ).rows[0] as { id: string }
+    ).id;
+  };
+  const draftFor = async (t: string) =>
+    (
+      (
+        await as(db, { role: "service_role" }, () =>
+          q("insert into public.sato_drafts (thread_id, body) values ($1, 'The lantern is lit.') returning id", [t]),
+        )
+      ).rows[0] as { id: string }
+    ).id;
+
+  it("is off by default and refuses to post", async () => {
+    const id = await draftFor(await aThread());
+    await expect(auto(id)).rejects.toThrow(/off/);
+  });
+
+  it("only an admin can switch it, and members and the public cannot call the publisher", async () => {
+    await expect(
+      asUser(U1, () => q("select public.sato_set_auto_post(true)")),
+    ).rejects.toThrow();
+    const id = await draftFor(await aThread());
+    await expect(asUser(ADMIN, () => q("select public.sato_auto_publish($1)", [id]))).rejects.toThrow();
+    await expect(asUser(U1, () => q("select public.sato_auto_publish($1)", [id]))).rejects.toThrow();
+  });
+
+  it("posts as an AI persona under the admin who switched it on, and audits the switch and the post", async () => {
+    await asUser(ADMIN, () => q("select public.sato_set_auto_post(true)"));
+    const id = await draftFor(await aThread());
+    const post = ((await auto(id)).rows[0] as { p: string }).p;
+    const row = (
+      await q("select author_kind, author_id from public.forum_posts where id = $1", [post])
+    ).rows[0] as { author_kind: string; author_id: string };
+    expect(row).toMatchObject({ author_kind: "ai_persona", author_id: ADMIN });
+    const d = (await q("select status, auto_posted from public.sato_drafts where id = $1", [id]))
+      .rows[0];
+    expect(d).toMatchObject({ status: "approved", auto_posted: true });
+    const a = await q(
+      "select action from public.audit_logs where action in ('protocol_setting_changed','sato_draft_auto_published')",
+    );
+    expect(a.rows.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("stops at 10 a day and leaves the rest in the queue", async () => {
+    let posted = 1; // one already posted in the previous test
+    for (let i = 0; i < 12; i++) {
+      const id = await draftFor(await aThread());
+      try {
+        await auto(id);
+        posted++;
+      } catch (e) {
+        expect((e as Error).message).toMatch(/daily auto-post limit/);
+      }
+    }
+    expect(posted).toBe(10);
+    const waiting = await q("select count(*)::int as n from public.sato_drafts where status = 'pending'");
+    expect((waiting.rows[0] as { n: number }).n).toBeGreaterThan(0);
+  });
+
+  it("stops the moment it is switched off, and when the author loses admin", async () => {
+    await q("update public.sato_drafts set reviewed_at = now() - interval '2 days' where auto_posted");
+    await asUser(ADMIN, () => q("select public.sato_set_auto_post(false)"));
+    const id = await draftFor(await aThread());
+    await expect(auto(id)).rejects.toThrow(/off/);
+    await asUser(ADMIN, () => q("select public.sato_set_auto_post(true)"));
+    await q("update public.profiles set role = 'user' where id = $1", [ADMIN]);
+    await expect(auto(id)).rejects.toThrow(/no longer an admin/);
+    await q("update public.profiles set role = 'admin' where id = $1", [ADMIN]);
+  });
+});
