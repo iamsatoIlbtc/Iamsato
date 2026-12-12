@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/site/PageHeader";
 import { loadDashboard } from "@/lib/dashboard";
 import { shortAddress } from "@/lib/auth/wallet";
 import { QUESTS } from "@/lib/protocol/progression";
+import { chainRows } from "@/lib/protocol/chains";
+import { MAX_SUPPLY_TOKENS } from "@/lib/protocol/emission";
 import { WalletSignIn } from "./WalletSignIn";
 import { IssueCredentialForm, RegisterAgentForm } from "./Forms";
 import { revokeCredential, signOut } from "./actions";
@@ -24,6 +26,19 @@ const WAITING = [
 
 export default async function DashboardPage() {
   const d = await loadDashboard();
+  // Stakes are recorded for Ethereum-style addresses only, so they count as Base.
+  const chains =
+    d.state === "ready"
+      ? chainRows({
+          wallets: d.wallets.length,
+          activeStakeCoal: d.stakes
+            .filter((s) => s.status === "active")
+            .reduce(
+              (sum, s) => sum + Number(s.amount_coal) - Number(s.slashed_coal),
+              0,
+            ),
+        })
+      : [];
 
   return (
     <div className="page">
@@ -155,11 +170,62 @@ export default async function DashboardPage() {
               )}
             </Panel>
 
-            <Panel index="03" title="Register an agent">
+            <Panel index="03" title="Three chains, one mine" status="proposed">
+              <p style={{ marginTop: 0 }}>
+                <strong>One ILBTC source:</strong> a single{" "}
+                {MAX_SUPPLY_TOKENS.toLocaleString("en-US")} cap and one emission
+                schedule, settled on Base. More chains never mean more ILBTC.
+                Issued so far: none recorded.
+              </p>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Chain</th>
+                    <th>Its own COAL</th>
+                    <th>Your wallets</th>
+                    <th>Your active stake</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {chains.map((c) => (
+                    <tr key={c.id}>
+                      <td>
+                        <strong>{c.name}</strong>
+                        <br />
+                        <span className="caption muted">{c.role}</span>
+                      </td>
+                      <td>
+                        <code>{c.coal}</code>
+                      </td>
+                      <td>
+                        {c.linkedWallets === null
+                          ? "Not supported yet"
+                          : c.linkedWallets}
+                      </td>
+                      <td>
+                        {c.activeStakeCoal === null
+                          ? "Not supported yet"
+                          : `${c.activeStakeCoal} COAL`}
+                      </td>
+                      <td>{c.state}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="caption muted" style={{ marginBottom: 0 }}>
+                Each COAL token has its own supply and liquidity and is not one
+                bridged token. COAL is fuel and eligibility only: no fixed rate
+                into ILBTC and no claim on any pool. Rewards are planned to
+                arrive on the chain you stake on. Delivery is not built.
+              </p>
+            </Panel>
+
+            <Panel index="04" title="Register an agent">
               <RegisterAgentForm />
             </Panel>
 
-            <Panel index="04" title="Notifications">
+            <Panel index="05" title="Notifications">
               {d.notifications.length === 0 ? (
                 <p style={{ margin: 0 }}>Nothing yet.</p>
               ) : (
@@ -173,7 +239,7 @@ export default async function DashboardPage() {
               )}
             </Panel>
 
-            <Panel index="05" title="Not live yet">
+            <Panel index="06" title="Not live yet">
               <p style={{ marginTop: 0 }}>
                 These sections show data once the matching feature ships. Until
                 then they stay empty on purpose: NO DATA.
