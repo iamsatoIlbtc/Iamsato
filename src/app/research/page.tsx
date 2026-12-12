@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DataTable, Notice, Panel, StatusBadge } from "@/components/ui";
+import { Button, DataTable, Notice, Panel, StatusBadge } from "@/components/ui";
 import { PageHeader } from "@/components/site/PageHeader";
 import { tableOf } from "@/components/site/result";
 import { listResearchRequests } from "@/lib/data";
@@ -33,6 +33,9 @@ export default async function ResearchPage() {
           The ResearchEscrow contract is not deployed. No COAL is held and no
           requests can be funded yet.
         </Notice>
+        <p>
+          <Button href="/research/new">Draft a request</Button>
+        </p>
         <Panel index="01" title="Open requests" status="database">
           <DataTable
             caption="Public research requests"
