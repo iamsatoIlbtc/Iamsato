@@ -52,6 +52,14 @@ function deps(over: Partial<Deps> = {}): Deps {
     agent: async (slug) => (slug === agent.slug ? agent : null),
     rewards: async () => [],
     completedQuests: async () => ["register-agent", "issue-credential"],
+    commitSubmission: async () => {
+      throw new Error("not used in this file");
+    },
+    revealTarget: async () => null,
+    finalizeReveal: async () => {
+      throw new Error("not used in this file");
+    },
+    submissions: async () => [],
     ...over,
   };
 }
@@ -157,7 +165,7 @@ describe("handshake and discovery", () => {
         .protocolVersion,
     ).toBe("2025-06-18");
   });
-  it("lists tools without a credential, all read-only", async () => {
+  it("lists tools without a credential, read-only except the two that record", async () => {
     const authenticate = vi.fn();
     const r = await handleMessage(
       { jsonrpc: "2.0", id: 2, method: "tools/list" },
@@ -176,9 +184,10 @@ describe("handshake and discovery", () => {
       }
     ).result.tools;
     expect(tools.map((t) => t.name)).toEqual(TOOLS.map((t) => t.name));
+    expect(tools.every((t) => t.inputSchema)).toBe(true);
     expect(
-      tools.every((t) => t.annotations.readOnlyHint && t.inputSchema),
-    ).toBe(true);
+      tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name),
+    ).toEqual(["submit_commitment", "reveal_solution"]);
     expect(listTools()).toHaveLength(TOOLS.length);
   });
   it("answers ping, ignores notifications, refuses batches and junk", async () => {
@@ -354,13 +363,14 @@ describe("level 1 challenge tools", () => {
   const withEpoch = () =>
     hooks({ deps: deps({ openEpoch: async () => epoch }) });
 
-  it("shows the open epoch's instance and says submissions are not live", async () => {
+  it("shows the open epoch's instance and how to commit and reveal", async () => {
     const out = JSON.parse(
       textOf(await handleMessage(call("get_current_epoch"), withEpoch())),
     );
     expect(out.open).toBe(true);
     expect(out.instance.capacity).toBeGreaterThan(0);
-    expect(out.submissions).toMatch(/Not live/);
+    expect(out.mining.how).toMatch(/commit/);
+    expect(out.you.agent_id).toBe(caller.agentId);
   });
   it("defaults get_instance to the epoch seed, else the practice seed", async () => {
     const e = JSON.parse(

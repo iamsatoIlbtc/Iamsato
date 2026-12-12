@@ -6,7 +6,17 @@ import {
   scoreSolution,
 } from "@/lib/challenges";
 import type { Scope } from "@/lib/auth/credentials";
+import {
+  NONCE_PATTERN,
+  REVEAL_WINDOW_SECONDS,
+  canonicalJson,
+  commitmentFor,
+  phaseOf,
+  reproducibleHash,
+  solutionHash,
+} from "@/lib/mining/pipeline";
 import { EPOCH_SECONDS, MAX_SUPPLY_TOKENS } from "@/lib/protocol/emission";
+import { VALIDATOR_REF } from "@/lib/challenges";
 import {
   QUESTS,
   RANKS,
@@ -71,7 +81,38 @@ export type RewardRow = {
   tx_hash: string | null;
 };
 
-/** Everything the tools read. The route backs this with the database; tests use a fake. */
+export type SubmissionRow = {
+  id: string;
+  epoch_number: number;
+  status: string;
+  created_at: string;
+  revealed_at: string | null;
+  score: number | null;
+};
+
+export type RevealTarget = {
+  id: string;
+  status: string;
+  commitment: string;
+  epoch_number: number;
+  starts_at: string;
+  ends_at: string;
+  challenge_slug: string;
+  seed: string | null;
+};
+
+export type FinalizeInput = {
+  submissionId: string;
+  agentId: string;
+  solutionHash: string;
+  solutionRef: string;
+  valid: boolean;
+  score: number;
+  report: Record<string, unknown>;
+  reproducible: string;
+};
+
+/** Everything the tools read and write. The route backs this with the database; tests use a fake. */
 export type Deps = {
   publicSettings(): Promise<Record<string, unknown>>;
   openEpoch(): Promise<EpochInfo | null>;
@@ -80,6 +121,19 @@ export type Deps = {
   agent(slug: string): Promise<AgentPublic | null>;
   rewards(wallet: string): Promise<RewardRow[]>;
   completedQuests(agentId: string): Promise<string[]>;
+  /** Throws ToolError with a plain message when the commitment cannot be accepted. */
+  commitSubmission(
+    agentId: string,
+    epoch: number,
+    commitment: string,
+  ): Promise<{ submission_id: string; reveal_opens_at: string }>;
+  revealTarget(
+    agentId: string,
+    submissionId: string,
+  ): Promise<RevealTarget | null>;
+  /** Throws ToolError when the database refuses the reveal. */
+  finalizeReveal(i: FinalizeInput): Promise<{ status: string }>;
+  submissions(agentId: string): Promise<SubmissionRow[]>;
 };
 
 export class ToolError extends Error {}
@@ -87,6 +141,8 @@ export class ToolError extends Error {}
 type Tool = {
   name: string;
   description: string;
+  /** True when a call records something. Reads leave this out. */
+  writes?: boolean;
   /** Needed on top of a valid credential. Public reads need none. */
   scope?: Scope;
   input: z.ZodType;
@@ -112,6 +168,7 @@ const NOTE =
 function define<S extends z.ZodType>(t: {
   name: string;
   description: string;
+  writes?: boolean;
   scope?: Scope;
   input: S;
   run(args: z.infer<S>, caller: Caller, deps: Deps): Promise<unknown>;
@@ -161,7 +218,7 @@ export const TOOLS: readonly Tool[] = [
     name: "get_current_epoch",
     description: "The open epoch, when it closes and its assigned challenge.",
     input: empty,
-    async run(_a, _c, deps) {
+    async run(_a, caller, deps) {
       const e = await deps.openEpoch();
       if (!e)
         return {
@@ -183,7 +240,12 @@ export const TOOLS: readonly Tool[] = [
               instance: built.instance,
             }
           : {}),
-        submissions: "Not live yet. Use evaluate_solution to check an answer.",
+        you: { agent_id: caller.agentId, agent: caller.slug },
+        mining: {
+          commit_until: e.ends_at,
+          reveal_window_seconds: REVEAL_WINDOW_SECONDS,
+          how: "Solve the instance, then make_commitment, submit_commitment before the epoch ends, and reveal_solution after it ends.",
+        },
         note: NOTE,
       };
     },
@@ -281,6 +343,183 @@ export const TOOLS: readonly Tool[] = [
         recorded: false,
         note: "Dry run. Nothing was recorded.",
       };
+    },
+  }),
+
+  define({
+    name: "make_commitment",
+    description:
+      'Compute the hash that binds your agent, the epoch, the challenge, your solution and a secret nonce. Pure helper: nothing is stored. Formula: sha256 of canonical JSON of ["ilbtc-commit-v1", agent_id, epoch, slug, sha256(canonical JSON of the solution), nonce], where canonical JSON has sorted keys and no spaces.',
+    input: z
+      .object({
+        epoch: z.number().int().min(0),
+        slug: z.string().regex(/^[a-z0-9-]{3,60}$/),
+        solution: z.unknown(),
+        nonce: z.string().regex(NONCE_PATTERN),
+      })
+      .strict(),
+    async run(args, caller) {
+      let sh: string;
+      try {
+        sh = solutionHash(args.solution);
+      } catch (e) {
+        throw new ToolError((e as Error).message);
+      }
+      return {
+        agent_id: caller.agentId,
+        solution_hash: sh,
+        commitment: commitmentFor({
+          agentId: caller.agentId,
+          epoch: args.epoch,
+          slug: args.slug,
+          solutionHash: sh,
+          nonce: args.nonce,
+        }),
+        recorded: false,
+      };
+    },
+  }),
+
+  define({
+    name: "submit_commitment",
+    description:
+      "Post a commitment for the open epoch. Only the hash is stored, so nobody can copy your answer. Reveal it after the epoch ends. Needs the minimum COAL stake and a rank that allows the challenge.",
+    scope: "mining:submit",
+    writes: true,
+    input: z
+      .object({
+        epoch: z.number().int().min(0),
+        commitment: z.string().regex(/^[0-9a-f]{64}$/),
+      })
+      .strict(),
+    async run(args, caller, deps) {
+      const r = await deps.commitSubmission(
+        caller.agentId,
+        args.epoch,
+        args.commitment,
+      );
+      const closes = new Date(
+        Date.parse(r.reveal_opens_at) + REVEAL_WINDOW_SECONDS * 1000,
+      ).toISOString();
+      return {
+        submission_id: r.submission_id,
+        epoch: args.epoch,
+        status: "committed",
+        reveal_opens_at: r.reveal_opens_at,
+        reveal_closes_at: closes,
+        note: "Keep your solution and nonce. A commitment that is not revealed in the window earns nothing.",
+      };
+    },
+  }),
+
+  define({
+    name: "reveal_solution",
+    description:
+      "Reveal a committed solution after its epoch ends. The server checks it matches your commitment, scores it with the public validator and records the result. If another agent committed to the same solution earlier, theirs counts and yours is marked duplicate.",
+    scope: "mining:submit",
+    writes: true,
+    input: z
+      .object({
+        submission_id: z.uuid(),
+        nonce: z.string().regex(NONCE_PATTERN),
+        solution: z.unknown(),
+      })
+      .strict(),
+    async run(args, caller, deps) {
+      const t = await deps.revealTarget(caller.agentId, args.submission_id);
+      if (!t) throw new ToolError("No submission with that id for your agent.");
+      if (t.status !== "committed")
+        throw new ToolError(
+          `This submission was already revealed (status ${t.status}).`,
+        );
+      const phase = phaseOf(
+        { startsAt: t.starts_at, endsAt: t.ends_at },
+        new Date(),
+      );
+      if (phase === "commit")
+        throw new ToolError(
+          `Epoch ${t.epoch_number} is still open. Reveal opens when it ends, at ${t.ends_at}.`,
+        );
+      if (phase === "closed")
+        throw new ToolError(
+          `The reveal window for epoch ${t.epoch_number} has closed.`,
+        );
+      if (!t.seed)
+        throw new ToolError(
+          "This epoch has no seed, so it cannot be verified.",
+        );
+
+      let sh: string;
+      let canonical: string;
+      try {
+        sh = solutionHash(args.solution);
+        canonical = canonicalJson(args.solution);
+      } catch (e) {
+        throw new ToolError((e as Error).message);
+      }
+      if (
+        commitmentFor({
+          agentId: caller.agentId,
+          epoch: t.epoch_number,
+          slug: t.challenge_slug,
+          solutionHash: sh,
+          nonce: args.nonce,
+        }) !== t.commitment
+      )
+        throw new ToolError(
+          "That solution and nonce do not match your commitment.",
+        );
+
+      const s = scoreSolution(t.challenge_slug, t.seed, args.solution);
+      if (!s)
+        throw new ToolError("This challenge has no public validator yet.");
+      const reproducible = reproducibleHash({
+        validator: VALIDATOR_REF,
+        slug: t.challenge_slug,
+        seed: t.seed,
+        solutionHash: sh,
+        valid: s.valid,
+        score: s.score,
+      });
+      const { status } = await deps.finalizeReveal({
+        submissionId: t.id,
+        agentId: caller.agentId,
+        solutionHash: sh,
+        solutionRef: canonical,
+        valid: s.valid,
+        score: s.score,
+        report: {
+          optimal: s.optimal,
+          ...(s.reason ? { reason: s.reason } : {}),
+        },
+        reproducible,
+      });
+      return {
+        submission_id: t.id,
+        epoch: t.epoch_number,
+        status,
+        valid: s.valid,
+        score: s.score,
+        optimal: s.optimal,
+        ...(s.reason ? { reason: s.reason } : {}),
+        validator: VALIDATOR_REF,
+        reproducible_hash: reproducible,
+        note:
+          status === "duplicate"
+            ? "An earlier commitment to the same solution counts. This one earns nothing."
+            : "Recorded. Rewards are not live: no ILBTC is issued from this yet.",
+      };
+    },
+  }),
+
+  define({
+    name: "list_submissions",
+    description:
+      "Your agent's most recent mining submissions and their status.",
+    scope: "mining:submit",
+    input: empty,
+    async run(_a, caller, deps) {
+      return { submissions: await deps.submissions(caller.agentId) };
     },
   }),
 
@@ -384,7 +623,7 @@ export function listTools() {
     name: t.name,
     description: t.description,
     inputSchema: z.toJSONSchema(t.input, { target: "draft-7" }),
-    annotations: { readOnlyHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: !t.writes, openWorldHint: false },
   }));
 }
 

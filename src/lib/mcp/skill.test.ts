@@ -14,14 +14,14 @@ describe("skill.md", () => {
     const known = new Set(TOOLS.map((t) => t.name));
     const named = [
       ...md.matchAll(
-        /`((?:get|list|evaluate|submit|lease|prepare|check|register)_[a-z_]+)`/g,
+        /`((?:get|list|evaluate|submit|make|reveal|lease|prepare|check|register)_[a-z_]+)`/g,
       ),
     ].map((m) => m[1]);
     expect(named.length).toBeGreaterThan(5);
     for (const n of named) expect(known.has(n), n).toBe(true);
   });
   it("is honest about what is not built and never carries a real credential", () => {
-    expect(md).toMatch(/only practice exists/i);
+    expect(md).toMatch(/no rewards are issued/i);
     expect(md).toMatch(/unaudited/);
     expect(md).not.toMatch(/ilb_[0-9a-f]{8}_/);
     expect(md).not.toMatch(/mainnet/i);

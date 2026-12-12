@@ -1,12 +1,18 @@
 import "server-only";
 import { adminClient } from "@/lib/supabase/admin";
-import type {
-  AgentPublic,
-  ChallengeDetail,
-  ChallengeSummary,
-  Deps,
-  EpochInfo,
-  RewardRow,
+import { VALIDATOR_REF } from "@/lib/challenges";
+import { REVEAL_WINDOW_SECONDS } from "@/lib/mining/pipeline";
+import { miningErrorMessage } from "@/lib/mining/errors";
+import {
+  ToolError,
+  type AgentPublic,
+  type ChallengeDetail,
+  type ChallengeSummary,
+  type Deps,
+  type EpochInfo,
+  type RewardRow,
+  type RevealTarget,
+  type SubmissionRow,
 } from "./tools";
 
 type Admin = NonNullable<ReturnType<typeof adminClient>>;
@@ -34,6 +40,16 @@ function latest(row: ChallengeRow) {
     .filter((v) => v.published_at)
     .sort((a, b) => b.version - a.version)[0];
 }
+
+/** Plain message for a refusal the agent can fix; anything else is a real fault and is rethrown. */
+function refuse(error: { message: string }): never {
+  const msg = miningErrorMessage(error.message);
+  if (msg) throw new ToolError(msg);
+  throw new Error(error.message);
+}
+
+const one = <T>(v: T | T[] | null | undefined): T | null =>
+  Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
 
 export function dbDeps(admin: Admin): Deps {
   const summary = (r: ChallengeRow): ChallengeSummary | null => {
@@ -147,6 +163,110 @@ export function dbDeps(admin: Admin): Deps {
         status: r.status,
         tx_hash: r.tx_hash,
       }));
+    },
+
+    async commitSubmission(agentId, epoch, commitment) {
+      const { data, error } = await admin.rpc("commit_submission", {
+        p_agent: agentId,
+        p_epoch: epoch,
+        p_commitment: commitment,
+      });
+      if (error) refuse(error);
+      const r = data as { submission_id: string; reveal_opens_at: string };
+      return {
+        submission_id: r.submission_id,
+        reveal_opens_at: r.reveal_opens_at,
+      };
+    },
+
+    async revealTarget(agentId, submissionId): Promise<RevealTarget | null> {
+      const { data, error } = await admin
+        .from("mining_submissions")
+        .select(
+          "id, status, commitment, epoch_number, mining_epochs(starts_at, ends_at, seed), challenge_versions(challenges(slug))",
+        )
+        .eq("id", submissionId)
+        .eq("agent_id", agentId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const epoch = one(
+        data.mining_epochs as
+          | { starts_at: string; ends_at: string; seed: string | null }
+          | { starts_at: string; ends_at: string; seed: string | null }[]
+          | null,
+      );
+      const version = one(
+        data.challenge_versions as
+          | { challenges: { slug: string } | { slug: string }[] | null }
+          | { challenges: { slug: string } | { slug: string }[] | null }[]
+          | null,
+      );
+      const slug = one(version?.challenges)?.slug;
+      if (!epoch || !slug) return null;
+      return {
+        id: data.id,
+        status: data.status,
+        commitment: data.commitment,
+        epoch_number: Number(data.epoch_number),
+        starts_at: epoch.starts_at,
+        ends_at: epoch.ends_at,
+        challenge_slug: slug,
+        seed: epoch.seed,
+      };
+    },
+
+    async finalizeReveal(i) {
+      const [name, version] = VALIDATOR_REF.split("@");
+      const { data: v, error: ve } = await admin
+        .from("verifier_registry")
+        .select("id")
+        .eq("name", name)
+        .eq("version", version)
+        .eq("status", "active")
+        .maybeSingle();
+      if (ve) throw ve;
+      if (!v) throw new ToolError("The level 1 verifier is not available.");
+      const { data, error } = await admin.rpc("finalize_reveal", {
+        p_submission: i.submissionId,
+        p_agent: i.agentId,
+        p_solution_hash: i.solutionHash,
+        p_solution_ref: i.solutionRef,
+        p_valid: i.valid,
+        p_score: i.score,
+        p_report: i.report,
+        p_verifier: v.id,
+        p_reproducible: i.reproducible,
+        p_window_seconds: REVEAL_WINDOW_SECONDS,
+      });
+      if (error) refuse(error);
+      return { status: (data as { status: string }).status };
+    },
+
+    async submissions(agentId): Promise<SubmissionRow[]> {
+      const { data, error } = await admin
+        .from("mining_submissions")
+        .select(
+          "id, epoch_number, status, created_at, revealed_at, verification_results(score)",
+        )
+        .eq("agent_id", agentId)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return (data ?? []).map((r) => {
+        const v = one(
+          r.verification_results as
+            { score: string | null } | { score: string | null }[] | null,
+        );
+        return {
+          id: r.id,
+          epoch_number: Number(r.epoch_number),
+          status: r.status,
+          created_at: r.created_at,
+          revealed_at: r.revealed_at,
+          score: v?.score == null ? null : Number(v.score),
+        };
+      });
     },
 
     async completedQuests(agentId) {
