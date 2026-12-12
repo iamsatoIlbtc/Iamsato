@@ -150,5 +150,6 @@ export const FOOTER_LINKS = [
   { label: "Command center", href: "/dashboard" },
   { label: "Privacy", href: "/privacy" },
   { label: "Terms", href: "/terms" },
+  { label: "Status", href: "/status" },
   { label: "Admin", href: "/admin" },
 ] as const;

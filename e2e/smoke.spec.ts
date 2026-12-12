@@ -27,6 +27,7 @@ const PAGES = [
   "/admin",
   "/privacy",
   "/terms",
+  "/status",
 ];
 
 for (const path of PAGES) {
@@ -122,4 +123,13 @@ test("sitemap.xml lists public pages and no admin page", async ({ request }) => 
   expect(body).toContain("/whitepaper");
   expect(body).not.toContain("/admin");
   expect(body).not.toContain("/dashboard");
+});
+
+test("/api/health reports honest state and no secrets", async ({ request }) => {
+  const res = await request.get("/api/health");
+  expect([200, 503]).toContain(res.status());
+  const j = await res.json();
+  expect(["ok", "degraded", "down"]).toContain(j.status);
+  expect(Array.isArray(j.checks)).toBe(true);
+  expect(JSON.stringify(j)).not.toMatch(/key|secret|token/i);
 });
