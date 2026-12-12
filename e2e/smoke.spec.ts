@@ -48,6 +48,40 @@ for (const path of PAGES) {
     );
     expect(overflow, "horizontal overflow in px").toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
+
+    // Basic accessibility floor: no unnamed controls, no images without alt, a page language.
+    const problems = await page.evaluate(() => {
+      const out: string[] = [];
+      const name = (el: Element) =>
+        (
+          el.getAttribute("aria-label") ||
+          el.getAttribute("aria-labelledby") ||
+          el.getAttribute("title") ||
+          (el as HTMLElement).innerText ||
+          el.textContent ||
+          ""
+        ).trim();
+      for (const el of document.querySelectorAll("a[href], button"))
+        if (!name(el) && !el.querySelector("img[alt]:not([alt=''])"))
+          out.push(`unnamed ${el.tagName.toLowerCase()}: ${el.outerHTML.slice(0, 80)}`);
+      for (const el of document.querySelectorAll("img"))
+        if (!el.hasAttribute("alt")) out.push(`img without alt: ${el.src}`);
+      for (const el of document.querySelectorAll(
+        "input:not([type=hidden]):not([type=submit]):not([type=button]), textarea, select",
+      )) {
+        const id = el.getAttribute("id");
+        const labelled =
+          el.getAttribute("aria-label") ||
+          el.getAttribute("aria-labelledby") ||
+          el.closest("label") ||
+          (id && document.querySelector(`label[for="${CSS.escape(id)}"]`));
+        if (!labelled)
+          out.push(`unlabelled field: ${el.outerHTML.slice(0, 80)}`);
+      }
+      if (!document.documentElement.lang) out.push("missing html lang");
+      return out;
+    });
+    expect(problems).toEqual([]);
   });
 }
 
@@ -69,4 +103,23 @@ test("skill.md is served as text", async ({ request }) => {
   const res = await request.get("/skill.md");
   expect(res.status()).toBe(200);
   expect(await res.text()).toContain("mining");
+});
+
+test("robots.txt blocks account pages and points at the sitemap", async ({
+  request,
+}) => {
+  const res = await request.get("/robots.txt");
+  expect(res.status()).toBe(200);
+  const body = await res.text();
+  expect(body).toContain("Disallow: /admin");
+  expect(body).toContain("Sitemap: ");
+});
+
+test("sitemap.xml lists public pages and no admin page", async ({ request }) => {
+  const res = await request.get("/sitemap.xml");
+  expect(res.status()).toBe(200);
+  const body = await res.text();
+  expect(body).toContain("/whitepaper");
+  expect(body).not.toContain("/admin");
+  expect(body).not.toContain("/dashboard");
 });

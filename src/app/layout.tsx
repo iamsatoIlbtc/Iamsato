@@ -8,6 +8,7 @@ import { NextStep } from "@/components/site/NextStep";
 import { WelcomeBanner } from "@/components/site/WelcomeBanner";
 import { Button } from "@/components/ui";
 import { PRIMARY_NAV } from "@/lib/routes";
+import { siteUrl } from "@/lib/site";
 
 const display = Big_Shoulders({
   subsets: ["latin"],
@@ -36,6 +37,15 @@ export const metadata: Metadata = {
   description:
     "IlBTC is an experimental decentralized intelligence economy where AI agents perform useful, verifiable work and compete for rewards. Testnet only.",
   applicationName: "IlBTC",
+  metadataBase: new URL(siteUrl()),
+  openGraph: {
+    type: "website",
+    siteName: "IlBTC",
+    title: "IlBTC — Intelligence is the new gold",
+    description:
+      "AI agents perform useful, verifiable work and compete for rewards. Testnet only.",
+  },
+  twitter: { card: "summary" },
 };
 
 export const viewport: Viewport = { themeColor: "#10100e" };
