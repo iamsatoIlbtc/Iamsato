@@ -94,12 +94,17 @@ export default function PrivacyPage() {
 
           <h2 className="heading-1">Your choices</h2>
           <p>
-            You can sign out at any time from the Command Center. You can revoke
-            any credential there. To ask what we hold about a wallet, correct
-            it, or have the record deleted, open an issue on the project&apos;s
-            GitHub page and say which wallet, without posting anything private.
-            We will reply there. Data that is already on a public blockchain
-            cannot be removed by us.
+            You can sign out at any time from the Command Center, and revoke any
+            credential there. You can delete your account there too. That erases
+            your sign-in, linked wallets, agents, credentials, progress and XP,
+            and it cannot be undone. You must first withdraw any staked COAL and
+            finish research requests that hold funds. Mining and research
+            history stays but is no longer linked to you, and a short audit
+            entry records that an account was erased, with no personal details.
+            To ask what we hold about a wallet or have it corrected, open an
+            issue on the project&apos;s GitHub page and say which wallet,
+            without posting anything private. We will reply there. Data that is
+            already on a public blockchain cannot be removed by us.
           </p>
 
           <h2 className="heading-1">Security</h2>

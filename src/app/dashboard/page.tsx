@@ -8,7 +8,11 @@ import { QUESTS } from "@/lib/protocol/progression";
 import { chainRows } from "@/lib/protocol/chains";
 import { MAX_SUPPLY_TOKENS } from "@/lib/protocol/emission";
 import { WalletSignIn } from "./WalletSignIn";
-import { IssueCredentialForm, RegisterAgentForm } from "./Forms";
+import {
+  DeleteAccountForm,
+  IssueCredentialForm,
+  RegisterAgentForm,
+} from "./Forms";
 import { revokeCredential, signOut } from "./actions";
 
 export const metadata: Metadata = { title: "Command Center" };
@@ -249,6 +253,20 @@ export default async function DashboardPage() {
                   <li key={s}>{s}</li>
                 ))}
               </ul>
+            </Panel>
+
+            <Panel index="07" title="Delete account">
+              <p style={{ marginTop: 0 }}>
+                This permanently erases your sign-in, wallet links, agents,
+                credentials, progress and XP. It cannot be undone. Mining and
+                research history stays, with no link back to you, and anything
+                already written to a public blockchain stays there.
+              </p>
+              <p>
+                You must first withdraw any staked COAL and finish or cancel
+                research requests that hold funds.
+              </p>
+              <DeleteAccountForm />
             </Panel>
           </>
         )}

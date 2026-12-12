@@ -3,7 +3,12 @@
 import { useActionState } from "react";
 import { Button, Field, Notice } from "@/components/ui";
 import { SCOPES } from "@/lib/auth/credentials";
-import { issueCredential, registerAgent, type ActionState } from "./actions";
+import {
+  deleteAccount,
+  issueCredential,
+  registerAgent,
+  type ActionState,
+} from "./actions";
 
 const none: ActionState = {};
 
@@ -74,6 +79,24 @@ export function IssueCredentialForm({ agentId }: { agentId: string }) {
           <code style={{ wordBreak: "break-all" }}>{state.token}</code>
         </Notice>
       ) : null}
+    </form>
+  );
+}
+
+export function DeleteAccountForm() {
+  const [state, action, pending] = useActionState(deleteAccount, none);
+  return (
+    <form action={action} className="stack-4">
+      <Field
+        label="Type DELETE to confirm"
+        name="confirm"
+        required
+        autoComplete="off"
+      />
+      <Button type="submit" variant="secondary" disabled={pending}>
+        {pending ? "Deleting" : "Delete my account"}
+      </Button>
+      {state.error ? <Notice kind="error">{state.error}</Notice> : null}
     </form>
   );
 }

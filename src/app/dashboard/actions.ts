@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { CONFIRM_WORD, holdsMessage, parseHolds } from "@/lib/protocol/erasure";
 import { adminClient } from "@/lib/supabase/admin";
 import { sessionClient } from "@/lib/supabase/server";
 import { withinLimit } from "@/lib/rate-limit";
@@ -87,6 +89,33 @@ export async function signOut(): Promise<void> {
   const db = await sessionClient();
   await db?.auth.signOut();
   revalidatePath("/dashboard");
+}
+
+/** Permanently erase the signed-in account. The database refuses while COAL or research is held. */
+export async function deleteAccount(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const w = await who();
+  if ("error" in w) return { error: w.error };
+  if (String(form.get("confirm") ?? "").trim() !== CONFIRM_WORD)
+    return { error: `Type ${CONFIRM_WORD} to confirm.` };
+  if (!(await withinLimit("erase", w.user.id, 3600, 5)))
+    return { error: "Too many attempts. Try again later." };
+
+  const { error } = await w.admin.rpc("erase_account", { p_user: w.user.id });
+  if (error) {
+    const holds = parseHolds(error.message);
+    return {
+      error: holds
+        ? holdsMessage(holds)
+        : "The account could not be deleted. Nothing was removed.",
+    };
+  }
+  // The auth user is gone, so this only clears the cookie.
+  await w.db.auth.signOut().catch(() => undefined);
+  revalidatePath("/dashboard");
+  redirect("/?account=deleted");
 }
 
 export async function registerAgent(
