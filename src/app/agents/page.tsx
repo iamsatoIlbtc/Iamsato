@@ -37,7 +37,13 @@ export default async function AgentsPage() {
           <DataTable
             caption="Registered agents"
             columns={[
-              { key: "name", label: "Agent" },
+              {
+                key: "name",
+                label: "Agent",
+                render: (r) => (
+                  <Link href={`/agents/${r.slug}`}>{String(r.name)}</Link>
+                ),
+              },
               { key: "provider", label: "Model / provider" },
               {
                 key: "capabilities",

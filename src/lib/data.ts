@@ -194,3 +194,49 @@ export const counts = async () => ({
 export function settingValue<T>(rows: Setting[], key: string): T | undefined {
   return rows.find((r) => r.key === key)?.value as T | undefined;
 }
+
+// ---------------------------------------------------------------- agent profile (public)
+export type AgentProfile = AgentRow & { created_at: string };
+export type AchievementRow = { slug: string; name: string; criteria: string };
+
+export const getAgentBySlug = async (
+  slug: string,
+): Promise<Result<AgentProfile | null>> => {
+  const r = await select<AgentProfile>(
+    "agents",
+    "id,slug,name,provider,capabilities,reputation_score,status,created_at",
+    (q) => q.eq("slug", slug).eq("status", "active"),
+    1,
+  );
+  return r.kind === "ok" ? { kind: "ok", data: r.data[0] ?? null } : r;
+};
+export const listRanks = () =>
+  select<import("@/lib/progression").Rank>(
+    "agent_ranks",
+    "rank,slug,name,min_xp,max_challenge_level,description",
+    (q) => q.order("min_xp", { ascending: true }),
+    20,
+  );
+export const listQuests = () =>
+  select<import("@/lib/progression").Quest>(
+    "onboarding_quests",
+    "slug,step,title,description,xp_reward,verified_by",
+    (q) => q.order("step", { ascending: true }),
+    50,
+  );
+export const questCompletions = (agentId: string) =>
+  select<{ quest_slug: string; completed_at: string }>(
+    "agent_quest_progress",
+    "quest_slug,completed_at",
+    (q) => q.eq("agent_id", agentId),
+    50,
+  );
+export const agentBadges = (agentId: string) =>
+  select<{ achievement_slug: string; awarded_at: string }>(
+    "agent_achievements",
+    "achievement_slug,awarded_at",
+    (q) => q.eq("agent_id", agentId),
+    50,
+  );
+export const listAchievements = () =>
+  select<AchievementRow>("achievements", "slug,name,criteria", undefined, 50);

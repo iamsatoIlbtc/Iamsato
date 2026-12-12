@@ -133,3 +133,8 @@ test("/api/health reports honest state and no secrets", async ({ request }) => {
   expect(Array.isArray(j.checks)).toBe(true);
   expect(JSON.stringify(j)).not.toMatch(/key|secret|token/i);
 });
+
+test("an unknown or malformed agent profile is a 404", async ({ page }) => {
+  expect((await page.goto("/agents/no-such-agent"))?.status()).toBe(404);
+  expect((await page.goto("/agents/Bad_Slug!"))?.status()).toBe(404);
+});
