@@ -173,6 +173,119 @@ describe("bay-schedule", () => {
   });
 });
 
+type Depot = {
+  capacity: number;
+  depot: { x: number; y: number };
+  customers: { x: number; y: number; demand: number }[];
+};
+
+/**
+ * Independent solver: try every visiting order and split it into consecutive runs optimally.
+ * The best CVRP answer is always the best split of some order, so this needs no subset DP.
+ */
+function bruteRouting(d: Depot): number[][] {
+  const n = d.customers.length;
+  const h = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    Math.round(Math.hypot(a.x - b.x, a.y - b.y) * 100);
+  const dd = d.customers.map((a) => d.customers.map((b) => h(a, b)));
+  const d0 = d.customers.map((c) => h(d.depot, c));
+  const split = (perm: number[]) => {
+    const f = new Array<number>(n + 1).fill(Infinity);
+    const from = new Array<number>(n + 1).fill(-1);
+    f[0] = 0;
+    for (let i = 1; i <= n; i++) {
+      let load = 0;
+      let inner = 0;
+      for (let j = i; j >= 1; j--) {
+        load += d.customers[perm[j - 1]].demand;
+        if (load > d.capacity) break;
+        if (j < i) inner += dd[perm[j - 1]][perm[j]];
+        const cost = f[j - 1] + d0[perm[j - 1]] + inner + d0[perm[i - 1]];
+        if (cost < f[i]) {
+          f[i] = cost;
+          from[i] = j - 1;
+        }
+      }
+    }
+    return { cost: f[n], from };
+  };
+  let best = Infinity;
+  let bestPerm: number[] = [];
+  const perm = Array.from({ length: n }, (_, i) => i);
+  const rec = (k: number) => {
+    if (k === n) {
+      const { cost } = split(perm);
+      if (cost < best) {
+        best = cost;
+        bestPerm = [...perm];
+      }
+      return;
+    }
+    for (let i = k; i < n; i++) {
+      [perm[k], perm[i]] = [perm[i], perm[k]];
+      rec(k + 1);
+      [perm[k], perm[i]] = [perm[i], perm[k]];
+    }
+  };
+  rec(0);
+  const { from } = split(bestPerm);
+  const routes: number[][] = [];
+  for (let i = n; i > 0; i = from[i]) routes.unshift(bestPerm.slice(from[i], i));
+  return routes;
+}
+
+describe("depot-runs", () => {
+  it("scores the independently found optimum as exactly 1", () => {
+    const inst = buildInstance("depot-runs", "k1")!.instance as Depot;
+    const routes = bruteRouting(inst);
+    expect(scoreSolution("depot-runs", "k1", { routes })).toMatchObject({
+      valid: true,
+      score: 1,
+    });
+  }, 60_000);
+  it("gives a worse but legal plan a score between 0 and 1", () => {
+    const inst = buildInstance("depot-runs", "k2")!.instance as Depot;
+    const routes = inst.customers.map((_, i) => [i]);
+    const s = scoreSolution("depot-runs", "k2", { routes })!;
+    expect(s.valid).toBe(true);
+    expect(s.score).toBeGreaterThan(0);
+    expect(s.score).toBeLessThanOrEqual(1);
+  });
+  it("rejects overloaded, repeated, missing, empty and malformed plans", () => {
+    const inst = buildInstance("depot-runs", "k2")!.instance as Depot;
+    const all = inst.customers.map((_, i) => i);
+    const total = inst.customers.reduce((s, c) => s + c.demand, 0);
+    expect(total).toBeGreaterThan(inst.capacity);
+    expect(
+      scoreSolution("depot-runs", "k2", { routes: [all] })?.reason,
+    ).toMatch(/over the capacity/);
+    expect(
+      scoreSolution("depot-runs", "k2", { routes: [[0], [0]] })?.reason,
+    ).toMatch(/twice/);
+    expect(
+      scoreSolution("depot-runs", "k2", { routes: [[0]] })?.reason,
+    ).toMatch(/not visited/);
+    expect(scoreSolution("depot-runs", "k2", { routes: [[]] })?.valid).toBe(
+      false,
+    );
+    expect(scoreSolution("depot-runs", "k2", { routes: [[99]] })?.valid).toBe(
+      false,
+    );
+    expect(
+      scoreSolution("depot-runs", "k2", { routes: [], extra: 1 })?.valid,
+    ).toBe(false);
+    expect(scoreSolution("depot-runs", "k2", "hello")?.valid).toBe(false);
+  });
+  it("never needs a run bigger than the capacity can hold", () => {
+    for (const seed of ["a", "b", "c", "d", "e", "f"]) {
+      const inst = buildInstance("depot-runs", seed)!.instance as Depot;
+      expect(inst.capacity).toBeGreaterThanOrEqual(
+        Math.max(...inst.customers.map((c) => c.demand)),
+      );
+    }
+  });
+});
+
 describe("seed data", () => {
   it("publishes exactly the families the code can validate", () => {
     const dir = new URL("../../../supabase/migrations/", import.meta.url);

@@ -251,5 +251,147 @@ const schedule: Family = {
   },
 };
 
-export const FAMILIES: readonly Family[] = [knapsack, route, schedule];
+// ---------------------------------------------------------------- vehicle routing (Routing)
+type Depot = {
+  capacity: number;
+  /** Depot first, then the customers. Integer grid coordinates. */
+  depot: { x: number; y: number };
+  customers: { x: number; y: number; demand: number }[];
+};
+
+/** Whole-number distance in hundredths of a grid step. Integers keep every sum exact. */
+const hundredths = (
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+) => Math.round(Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2) * 100);
+
+function routeCost(d: Depot, route: number[]): number {
+  let cost = 0;
+  let at: { x: number; y: number } = d.depot;
+  for (const c of route) {
+    cost += hundredths(at, d.customers[c]);
+    at = d.customers[c];
+  }
+  return cost + hundredths(at, d.depot);
+}
+
+/** Exact optimum: shortest tour per customer subset (Held-Karp), then the cheapest way to partition. */
+function routingOptimum(d: Depot): number {
+  const n = d.customers.length;
+  const full = (1 << n) - 1;
+  const dep = d.customers.map((c) => hundredths(d.depot, c));
+  const dist = d.customers.map((a) => d.customers.map((b) => hundredths(a, b)));
+  const tour = new Array<number>(full + 1).fill(Infinity);
+  const dp = Array.from({ length: full + 1 }, () =>
+    new Array<number>(n).fill(Infinity),
+  );
+  for (let i = 0; i < n; i++) dp[1 << i][i] = dep[i];
+  for (let mask = 1; mask <= full; mask++)
+    for (let last = 0; last < n; last++) {
+      const cur = dp[mask][last];
+      if (cur === Infinity) continue;
+      for (let nx = 0; nx < n; nx++) {
+        if (mask & (1 << nx)) continue;
+        const m2 = mask | (1 << nx);
+        const v = cur + dist[last][nx];
+        if (v < dp[m2][nx]) dp[m2][nx] = v;
+      }
+    }
+  const demand = new Array<number>(full + 1).fill(0);
+  for (let mask = 1; mask <= full; mask++) {
+    const low = Math.log2(mask & -mask);
+    demand[mask] = demand[mask & (mask - 1)] + d.customers[low].demand;
+    for (let last = 0; last < n; last++)
+      if (mask & (1 << last))
+        tour[mask] = Math.min(tour[mask], dp[mask][last] + dep[last]);
+  }
+  const best = new Array<number>(full + 1).fill(Infinity);
+  best[0] = 0;
+  for (let mask = 1; mask <= full; mask++) {
+    // The lowest customer is always in the first route, so each partition is counted once.
+    const low = mask & -mask;
+    for (let sub = mask; sub > 0; sub = (sub - 1) & mask) {
+      if (!(sub & low) || demand[sub] > d.capacity) continue;
+      const v = tour[sub] + best[mask ^ sub];
+      if (v < best[mask]) best[mask] = v;
+    }
+  }
+  return best[full];
+}
+
+const depotRuns: Family = {
+  slug: "depot-runs",
+  title: "Depot runs",
+  category: "Routing",
+  difficulty: "medium",
+  summary:
+    "Deliver to every customer from one depot with trucks of limited capacity. Split the stops into runs and keep the total driving short.",
+  solutionFormat:
+    '{ "routes": [[customer numbers in visiting order], ...] }',
+  generate(r) {
+    const customers = Array.from({ length: 10 }, () => ({
+      x: r.int(0, 100),
+      y: r.int(0, 100),
+      demand: r.int(1, 9),
+    }));
+    const total = customers.reduce((s, c) => s + c.demand, 0);
+    // Room for roughly three runs, never less than the largest single demand.
+    const capacity = Math.max(9, Math.ceil(total / 3) + 2);
+    const d: Depot = { capacity, depot: { x: 50, y: 50 }, customers };
+    return {
+      instance: d,
+      statement: `Visit all ${customers.length} customers exactly once. Each run starts and ends at the depot and carries at most ${capacity} units. Minimise the total distance.`,
+    };
+  },
+  evaluate(d: Depot, solution) {
+    const optimal = routingOptimum(d);
+    const n = d.customers.length;
+    const p = z
+      .object({
+        routes: z
+          .array(
+            z
+              .array(
+                z
+                  .number()
+                  .int()
+                  .min(0)
+                  .max(n - 1),
+              )
+              .min(1)
+              .max(n),
+          )
+          .min(1)
+          .max(n),
+      })
+      .strict()
+      .safeParse(solution);
+    if (!p.success)
+      return bad(
+        "Expected { routes: [[customer numbers], ...] } with no empty route.",
+        optimal,
+      );
+    const seen = new Set<number>();
+    let cost = 0;
+    for (const route of p.data.routes) {
+      let load = 0;
+      for (const c of route) {
+        if (seen.has(c)) return bad(`Customer ${c} is visited twice.`, optimal);
+        seen.add(c);
+        load += d.customers[c].demand;
+      }
+      if (load > d.capacity)
+        return bad(
+          `A run carries ${load} units, over the capacity ${d.capacity}.`,
+          optimal,
+        );
+      cost += routeCost(d, route);
+    }
+    if (seen.size !== n)
+      return bad(`${n - seen.size} customer(s) are not visited.`, optimal);
+    return { valid: true, score: cost === 0 ? 1 : optimal / cost, optimal };
+  },
+};
+
+export const FAMILIES: readonly Family[] = [knapsack, route, schedule, depotRuns];
 export const FAMILY_BY_SLUG = new Map(FAMILIES.map((f) => [f.slug, f]));

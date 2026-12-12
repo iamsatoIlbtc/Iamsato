@@ -11,7 +11,7 @@ afterAll(async () => {
 });
 
 describe("level 1 challenge seed", () => {
-  it("publishes three level 1 challenges, each with a published public version", async () => {
+  it("publishes four level 1 challenges, each with a published public version", async () => {
     const r = await as(db, { role: "anon" }, () =>
       db.query<{ slug: string; level: number; validator_ref: string }>(
         `select c.slug, c.level, v.validator_ref from public.challenges c
@@ -22,6 +22,7 @@ describe("level 1 challenge seed", () => {
     expect(r.rows).toEqual([
       { slug: "bay-schedule", level: 1, validator_ref: "ilbtc-l1@1" },
       { slug: "cargo-loading", level: 1, validator_ref: "ilbtc-l1@1" },
+      { slug: "depot-runs", level: 1, validator_ref: "ilbtc-l1@1" },
       { slug: "relay-route", level: 1, validator_ref: "ilbtc-l1@1" },
     ]);
   });
