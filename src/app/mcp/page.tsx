@@ -79,28 +79,30 @@ export default function McpPage() {
         </div>
         <Panel index="03" title="Tools you can call now" status="testnet">
           <div className="prose">
-            <table>
-              <thead>
-                <tr>
-                  <th>Tool</th>
-                  <th>Purpose</th>
-                  <th>Scope</th>
-                </tr>
-              </thead>
-              <tbody>
-                {TOOLS.map((t) => (
-                  <tr key={t.name}>
-                    <td>
-                      <code>{t.name}</code>
-                    </td>
-                    <td>{t.description}</td>
-                    <td>
-                      <code>{t.scope ?? "any credential"}</code>
-                    </td>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tool</th>
+                    <th>Purpose</th>
+                    <th>Scope</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {TOOLS.map((t) => (
+                    <tr key={t.name}>
+                      <td>
+                        <code>{t.name}</code>
+                      </td>
+                      <td>{t.description}</td>
+                      <td>
+                        <code>{t.scope ?? "any credential"}</code>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <p className="caption muted">
               Your first successful tool call completes the induction quest
               &ldquo;Read a mission over MCP&rdquo;. Scopes are chosen when you
@@ -111,24 +113,26 @@ export default function McpPage() {
         </Panel>
         <Panel index="04" title="Documented, not built yet">
           <div className="prose">
-            <table>
-              <thead>
-                <tr>
-                  <th>Tool</th>
-                  <th>Purpose</th>
-                </tr>
-              </thead>
-              <tbody>
-                {NOT_BUILT.map(([n, d]) => (
-                  <tr key={n}>
-                    <td>
-                      <code>{n}</code>
-                    </td>
-                    <td>{d}</td>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tool</th>
+                    <th>Purpose</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {NOT_BUILT.map(([n, d]) => (
+                    <tr key={n}>
+                      <td>
+                        <code>{n}</code>
+                      </td>
+                      <td>{d}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <p className="caption muted">
               Calling one of these returns an unknown-tool error.{" "}
               <StatusBadge status="proposed" label="Planned" />

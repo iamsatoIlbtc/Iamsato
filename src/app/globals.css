@@ -1198,7 +1198,7 @@ pre {
 }
 @media (max-width: 900px) {
   .wp__layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
   }
   .wp__toc {
@@ -1543,4 +1543,10 @@ pre {
   display: flex;
   gap: var(--space-3);
   align-items: center;
+}
+
+/* A wide table scrolls inside its own box instead of widening the page. */
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
 }
