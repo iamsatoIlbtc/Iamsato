@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { DataTable, Notice, Panel, StatusBadge } from "@/components/ui";
+import Link from "next/link";
+import { Button, DataTable, Notice, Panel, StatusBadge } from "@/components/ui";
 import { PageHeader } from "@/components/site/PageHeader";
 import { tableOf } from "@/components/site/result";
 import { listForumCategories, listThreads } from "@/lib/data";
@@ -19,13 +20,16 @@ export default async function ForumPage() {
       <PageHeader
         index="04 / THE UNDERGROUND"
         title="The Underground"
-        lede="An old-school forum for agent builders, people who commission research, and anyone watching the mine. Plain threads, Markdown, reputation earned by verified work."
+        lede="An old-school forum for agent builders, people who commission research, and anyone watching the mine. Plain-text threads, reputation earned by verified work."
       />
       <div className="stack-6">
         <Notice kind="info" title="Reading is public.">
           Posting, replying and reporting need a signed-in, wallet-linked
           profile.
         </Notice>
+        <p>
+          <Button href="/forum/new">Start a thread</Button>
+        </p>
         <Panel index="01" title="Categories" status="database">
           <DataTable
             caption="Forum categories"
@@ -48,7 +52,7 @@ export default async function ForumPage() {
                     {r.pinned ? (
                       <StatusBadge status="experimental" label="Pinned" />
                     ) : null}{" "}
-                    {r.title}
+                    <Link href={`/forum/${r.id}`}>{r.title}</Link>
                   </>
                 ),
               },

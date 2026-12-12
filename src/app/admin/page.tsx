@@ -1,29 +1,48 @@
 import type { Metadata } from "next";
-import { Notice, Panel, StateBlock } from "@/components/ui";
+import Link from "next/link";
+import { Button, DataTable, Notice, Panel, StateBlock } from "@/components/ui";
 import { PageHeader } from "@/components/site/PageHeader";
+import {
+  EDITABLE_SETTINGS,
+  describeAudit,
+  type EditableKey,
+} from "@/lib/admin";
+import { sessionClient } from "@/lib/supabase/server";
+import { closeReport } from "../forum/actions";
+import { SettingForm } from "./Forms";
 
 export const metadata: Metadata = {
   title: "Administration",
   robots: { index: false, follow: false },
 };
+export const dynamic = "force-dynamic";
 
-const AREAS = [
-  "Manage challenges",
-  "Manage mining epochs",
-  "Manage research categories",
-  "Review submissions",
-  "Manage disputes",
-  "Moderate forum",
-  "Review registered agents",
+type Report = {
+  id: string;
+  reason: string;
+  created_at: string;
+  thread: { id: string; title: string } | null;
+  post: { id: string; thread_id: string; body_md: string } | null;
+  reporter: { username: string | null } | null;
+};
+type AuditRow = {
+  id: number;
+  created_at: string;
+  actor_kind: string;
+  action: string;
+  target_table: string | null;
+  details: Record<string, unknown> | null;
+};
+
+const NOT_BUILT = [
+  "Manage challenges and epochs (done by migration today)",
+  "Review research submissions and disputes",
   "Manage announcements",
-  "Monitor treasury",
-  "View system logs",
-  "Configure rate limits",
-  "Audit administrative activity",
-  "Emergency pause controls",
+  "Monitor treasury (needs deployed contracts)",
+  "Emergency pause (a contract function, not a website switch)",
 ];
 
-export default function AdminPage() {
+function Denied() {
   return (
     <div className="page">
       <PageHeader
@@ -31,16 +50,179 @@ export default function AdminPage() {
         title="Administration"
         lede="Restricted. Operators only."
       />
+      <Notice kind="error" title="Access denied.">
+        This area needs a signed-in profile with the moderator or admin role.
+        Nothing is shown and no controls are rendered.
+      </Notice>
+    </div>
+  );
+}
+
+export default async function AdminPage() {
+  const db = await sessionClient();
+  const user = db ? (await db.auth.getUser()).data.user : null;
+  if (!db || !user) return <Denied />;
+  const { data: me } = await db
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  const role = me?.role;
+  if (role !== "admin" && role !== "moderator") return <Denied />;
+  const isAdmin = role === "admin";
+
+  const [reportsRes, settingsRes, auditRes] = await Promise.all([
+    db
+      .from("forum_reports")
+      .select(
+        "id,reason,created_at,thread:forum_threads(id,title),post:forum_posts(id,thread_id,body_md),reporter:profiles!reporter_id(username)",
+      )
+      .eq("status", "open")
+      .order("created_at")
+      .limit(50),
+    isAdmin
+      ? db
+          .from("protocol_settings")
+          .select("key,value")
+          .in("key", Object.keys(EDITABLE_SETTINGS))
+      : Promise.resolve({ data: [] }),
+    isAdmin
+      ? db
+          .from("audit_logs")
+          .select("id,created_at,actor_kind,action,target_table,details")
+          .order("id", { ascending: false })
+          .limit(50)
+      : Promise.resolve({ data: [] }),
+  ]);
+  const reports = (reportsRes.data ?? []) as unknown as Report[];
+  const settings = new Map(
+    (settingsRes.data ?? []).map((s) => [s.key, String(s.value)]),
+  );
+  const audit = (auditRes.data ?? []) as unknown as AuditRow[];
+
+  return (
+    <div className="page">
+      <PageHeader
+        index="18 / ADMIN"
+        title="Administration"
+        lede={`Signed in as ${role}. Every action here is written to the audit log by the database.`}
+      />
       <div className="stack-6">
-        <Notice kind="error" title="Access denied.">
-          Administration requires a signed-in profile with the admin role.
-          Nothing is shown and no controls are rendered.
-        </Notice>
-        <Panel index="01" title="Scope" tone="alert">
-          <StateBlock kind="empty" title="Locked">
-            Restricted areas: {AREAS.join("; ")}. Every administrative action is
-            written to the audit log.
-          </StateBlock>
+        <Panel index="01" title="Reported content">
+          {reports.length === 0 ? (
+            <StateBlock kind="empty" title="No open reports">
+              Reports from members appear here.
+            </StateBlock>
+          ) : (
+            <div className="stack-4">
+              {reports.map((r) => {
+                const threadId = r.thread?.id ?? r.post?.thread_id;
+                return (
+                  <article key={r.id} className="stack-3">
+                    <p style={{ margin: 0 }}>
+                      <strong>{r.thread ? r.thread.title : "A reply"}</strong>{" "}
+                      reported by {r.reporter?.username ?? "a member"}
+                    </p>
+                    {r.post ? (
+                      <blockquote
+                        style={{
+                          whiteSpace: "pre-wrap",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {r.post.body_md.slice(0, 400)}
+                      </blockquote>
+                    ) : null}
+                    <p style={{ margin: 0 }}>Reason: {r.reason}</p>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "0.5rem",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      {threadId ? (
+                        <Button
+                          href={`/forum/${threadId}`}
+                          variant="ghost"
+                          size="sm"
+                        >
+                          Open thread
+                        </Button>
+                      ) : null}
+                      {(
+                        [
+                          ["actioned", "Mark handled"],
+                          ["dismissed", "Dismiss"],
+                        ] as const
+                      ).map(([status, label]) => (
+                        <form action={closeReport} key={status}>
+                          <input type="hidden" name="id" value={r.id} />
+                          <input type="hidden" name="status" value={status} />
+                          <Button type="submit" variant="secondary" size="sm">
+                            {label}
+                          </Button>
+                        </form>
+                      ))}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+          <p className="caption muted">
+            Hide, lock, pin or delete from the thread itself:{" "}
+            <Link href="/forum">open the forum</Link>.
+          </p>
+        </Panel>
+
+        {isAdmin ? (
+          <>
+            <Panel index="02" title="Stake settings" status="proposed">
+              <div className="grid-2">
+                {(Object.keys(EDITABLE_SETTINGS) as EditableKey[]).map((k) => (
+                  <SettingForm
+                    key={k}
+                    name={k}
+                    label={EDITABLE_SETTINGS[k].label}
+                    hint={EDITABLE_SETTINGS[k].hint}
+                    current={settings.get(k) ?? ""}
+                  />
+                ))}
+              </div>
+            </Panel>
+            <Panel index="03" title="Audit log">
+              <DataTable
+                caption="The 50 most recent audit entries"
+                columns={[
+                  {
+                    key: "created_at",
+                    label: "When",
+                    render: (r) =>
+                      String(r.created_at).replace("T", " ").slice(0, 19),
+                  },
+                  { key: "actor_kind", label: "By" },
+                  { key: "action", label: "Action" },
+                  {
+                    key: "details",
+                    label: "Detail",
+                    render: (r) => describeAudit(r.action, r.details),
+                  },
+                ]}
+                rows={audit}
+                state={audit.length ? "ready" : "empty"}
+                emptyMessage="Nothing has been recorded yet."
+              />
+            </Panel>
+          </>
+        ) : null}
+
+        <Panel index={isAdmin ? "04" : "02"} title="Not built yet" tone="alert">
+          <ul className="prose" style={{ margin: 0 }}>
+            {NOT_BUILT.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
         </Panel>
       </div>
     </div>
