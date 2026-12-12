@@ -7,6 +7,7 @@ import { shortAddress } from "@/lib/auth/wallet";
 import { QUESTS } from "@/lib/protocol/progression";
 import { chainRows } from "@/lib/protocol/chains";
 import { MAX_SUPPLY_TOKENS } from "@/lib/protocol/emission";
+import { showIlbtc, summariseRewards } from "@/lib/protocol/rewards";
 import { WalletSignIn } from "./WalletSignIn";
 import {
   DeleteAccountForm,
@@ -23,7 +24,6 @@ const WAITING = [
   "Active research requests",
   "Research submissions",
   "Mining history",
-  "Earned rewards",
   "Pending reviews",
   "Escrow balances",
 ];
@@ -241,6 +241,36 @@ export default async function DashboardPage() {
                   ))}
                 </ul>
               )}
+            </Panel>
+
+            <Panel index="05b" title="Earned rewards" status="proposed">
+              {(() => {
+                const r = summariseRewards(d.rewards);
+                return r.count === 0 && r.unreadable === 0 ? (
+                  <p style={{ margin: 0 }}>
+                    Nothing recorded for your wallets. ILBTC is only recorded
+                    after an epoch is finalised from verified work, and no
+                    epoch has paid out yet.
+                  </p>
+                ) : (
+                  <div className="prose">
+                    <ul style={{ margin: 0 }}>
+                      <li>Recorded: {showIlbtc(r.recorded)}</li>
+                      <li>Claimable: {showIlbtc(r.claimable)}</li>
+                      <li>Claimed: {showIlbtc(r.claimed)}</li>
+                    </ul>
+                    <p className="caption muted">
+                      {r.count} reward record{r.count === 1 ? "" : "s"} for your
+                      wallets on testnet. Recorded means the database has
+                      assigned it; nothing can be claimed until the contracts
+                      are deployed.
+                      {r.unreadable
+                        ? ` ${r.unreadable} record(s) could not be read and are not counted.`
+                        : ""}
+                    </p>
+                  </div>
+                );
+              })()}
             </Panel>
 
             <Panel index="06" title="Not live yet">

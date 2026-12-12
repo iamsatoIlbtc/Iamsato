@@ -48,8 +48,23 @@ export async function loadDashboard() {
       ])
     : [{ data: [] }, { data: [] }, { data: [] }];
 
+  const addresses = (wallets.data ?? []).map((w) => w.address.toLowerCase());
+  const rewards = addresses.length
+    ? await db
+        .from("reward_distributions")
+        .select("epoch_number,amount::text,status")
+        .in("recipient_wallet", addresses)
+        .order("epoch_number", { ascending: false })
+        .limit(200)
+    : { data: [] };
+
   return {
     state: "ready" as const,
+    rewards: (rewards.data ?? []) as unknown as {
+      epoch_number: number;
+      amount: string;
+      status: string;
+    }[],
     wallets: wallets.data ?? [],
     agents: agentRows,
     credentials: credentials.data ?? [],
