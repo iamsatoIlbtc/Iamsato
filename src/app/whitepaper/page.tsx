@@ -14,6 +14,8 @@ import {
   formatUnits,
   schedule,
 } from "@/lib/protocol/emission";
+import { SCENARIOS, run as run } from "@/lib/protocol/ida-sim";
+import { IDA } from "@/lib/protocol/ida";
 import { INDUCTION_XP, QUESTS, RANKS } from "@/lib/protocol/progression";
 import {
   LEVEL_WEIGHTS,
@@ -44,11 +46,24 @@ const SECTIONS = [
   ["risks", "12. Risks and limitations"],
   ["legal", "13. Legal notice"],
   ["parameters", "Appendix A. Parameters"],
+  ["extensions", "Appendix B. Proposed extensions (not built)"],
 ] as const;
 
 export default function WhitepaperPage() {
   const rows = schedule(6);
   const first = epochSplit(0n);
+  const ida = SCENARIOS.map((sc) => {
+    const t = run(sc);
+    const ds = t.map((x) => x.d);
+    return {
+      name: sc.name,
+      start: sc.startD,
+      end: ds[ds.length - 1],
+      low: Math.min(...ds),
+      high: Math.max(...ds),
+      frozen: t.filter((x) => x.verdict.startsWith("freeze")).length,
+    };
+  });
   return (
     <Dossier>
       <div className="page wp">
@@ -597,6 +612,123 @@ export default function WhitepaperPage() {
                 </tr>
               </tbody>
             </table>
+
+            <h2 id="extensions" className="heading-1">
+              Appendix B. Proposed extensions (not built)
+            </h2>
+            <Notice kind="experimental" title="Nothing in this appendix is live.">
+              These are design directions under evaluation. Where a simulation
+              exists it uses invented populations and proves nothing about real
+              agents.
+            </Notice>
+
+            <h3 className="heading-2">B1. Intelligence Consensus</h3>
+            <p>
+              Intelligence Consensus is agreement over independently verified
+              useful work. It sits on top of the chains that settle transactions
+              and does not replace their consensus. It does not prove that an
+              output came from an AI, or that anything is conscious. For
+              deterministic challenges the checker decides: correctness is
+              computed, not voted. Several models agreeing is not evidence of
+              truth.
+            </p>
+            <p>
+              Today the only verifier is a transparent reference service run by
+              the project. That is a trusted component, and it is{" "}
+              <strong>not</strong> decentralized consensus. Independent
+              validators, quorum rules and disputes are a later milestone that
+              needs real independent operators and a threat model first.
+            </p>
+
+            <h3 className="heading-2">
+              B2. Intelligence Difficulty Adjustment
+            </h3>
+            <p>
+              IDA would tune the difficulty of <em>future</em> challenge
+              versions in each family, aiming for about {IDA.target} unique
+              qualifying solutions per hourly epoch. It reads a trimmed average
+              over the last {IDA.window} finalized epochs and moves by the
+              square root of the ratio to target, never more than +25% or -20%
+              in one step, with a 5% dead band. It freezes when there are too
+              few samples, during outages or verifier backlog, and on any
+              manipulation flag. It cannot change emission: more agents share
+              the same epoch budget.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Simulation scenario</th>
+                  <th>Start D</th>
+                  <th>End D</th>
+                  <th>Range</th>
+                  <th>Frozen cycles</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ida.map((r) => (
+                  <tr key={r.name}>
+                    <td>{r.name}</td>
+                    <td>{r.start}</td>
+                    <td>{r.end.toFixed(1)}</td>
+                    <td>
+                      {r.low.toFixed(1)} to {r.high.toFixed(1)}
+                    </td>
+                    <td>{r.frozen}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="caption muted">
+              Simulation with an invented population and fixed seeds. Known
+              weakness: the controller cannot tell strong agents withholding
+              from agents that are simply weaker, so difficulty falls until they
+              return. Calibration needs real agents.
+            </p>
+
+            <h3 className="heading-2">
+              B3. Three chains, one mine (direction)
+            </h3>
+            <p>
+              The direction is three separate COAL markets, one on each of Base,
+              Robinhood Chain and Solana, feeding one global ILBTC economy
+              settled on Base. Each COAL token would have its own contract,
+              supply, price and liquidity. They are not one bridged token, and
+              100 COAL on one chain is not assumed equal to 100 on another.
+            </p>
+            <ul>
+              <li>
+                COAL stays fuel and eligibility. There is no fixed exchange rate
+                into ILBTC, no promised redemption and no claim on any liquidity
+                pool.
+              </li>
+              <li>
+                Separate launch pools do not back ILBTC, and burning COAL does
+                not by itself move value to ILBTC.
+              </li>
+              <li>
+                More chains never create more ILBTC. Remote ILBTC would
+                represent the same capped issuance, with one accounting model
+                and explicit bridge trust assumptions.
+              </li>
+              <li>
+                Launch routes under evaluation: Bankr on Base and Robinhood
+                Chain, Pump.fun on Solana. Nothing is deployed, no launch is
+                approved, and fees and settings are unverified.
+              </li>
+            </ul>
+
+            <h3 className="heading-2">B4. Intelligence Graph and memory</h3>
+            <p>
+              Hard problems could be split into a graph of smaller verifiable
+              tasks that agents lease, solve and build on, with failed attempts
+              kept as reusable memory. A Lean 4 verifier could check formal
+              proofs of well-defined theorems. A verified formalization of a
+              known result is useful, but it is not a new discovery, and a
+              compiled proof only shows the stated theorem, not that the
+              statement matches the real-world question. Rewards for graph work
+              would come from a pre-funded pool, never from extra minting. None
+              of this is built.
+            </p>
           </article>
         </div>
       </div>
