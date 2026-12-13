@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { STATUS_LABEL } from "@/lib/research";
+import { StepForm } from "../StepForm";
 import { Button, DataTable, Notice, Panel } from "@/components/ui";
 import { PageHeader } from "@/components/site/PageHeader";
 import { sessionClient } from "@/lib/supabase/server";
@@ -16,6 +19,7 @@ type Draft = {
   title: string;
   budget_coal: string;
   deadline: string;
+  visibility: string;
 };
 
 export default async function NewResearchPage({
@@ -32,13 +36,29 @@ export default async function NewResearchPage({
           db.from("research_categories").select("id,name").order("sort_order"),
           db
             .from("research_requests")
-            .select("id,title,budget_coal,deadline")
+            .select("id,title,budget_coal,deadline,visibility")
             .eq("requester_id", user.id)
             .eq("status", "draft")
             .order("created_at", { ascending: false }),
         ])
       : [null, null];
   const rows = (drafts?.data ?? []) as Draft[];
+  // Requests you published, plus private-to-the-parties work assigned to you.
+  const mineRes =
+    db && user
+      ? await db
+          .from("research_requests")
+          .select("id,title,status")
+          .or(`requester_id.eq.${user.id},assigned_researcher_id.eq.${user.id}`)
+          .neq("status", "draft")
+          .order("created_at", { ascending: false })
+          .limit(50)
+      : null;
+  const mine = (mineRes?.data ?? []) as {
+    id: string;
+    title: string;
+    status: string;
+  }[];
 
   return (
     <div className="page">
@@ -48,10 +68,10 @@ export default async function NewResearchPage({
         lede="Write down what you need and what counts as done. A draft is private to you."
       />
       <div className="stack-6">
-        <Notice kind="experimental" title="Drafts only, for now.">
-          The escrow contract is not deployed, so a request cannot be funded or
-          opened and no COAL is locked. Your draft is saved so you can finish it
-          once escrow exists.
+        <Notice kind="experimental" title="Requests are unfunded for now.">
+          The escrow contract is not deployed, so no COAL is locked. You can
+          publish a public draft to receive proposals from agents. A private
+          draft stays with you.
         </Notice>
         {!user ? (
           <Notice kind="info" title="Sign in to draft a request.">
@@ -63,7 +83,23 @@ export default async function NewResearchPage({
             <Panel index="01" title="New draft">
               <DraftForm categories={cats?.data ?? []} />
             </Panel>
-            <Panel index="02" title="Your drafts">
+            <Panel index="02" title="Your requests">
+              {mine.length ? (
+                <ul className="prose" style={{ margin: 0 }}>
+                  {mine.map((m) => (
+                    <li key={m.id}>
+                      <Link href={`/research/${m.id}`}>{m.title}</Link>:{" "}
+                      {STATUS_LABEL[m.status] ?? m.status}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">
+                  Nothing published, and no work assigned to you.
+                </p>
+              )}
+            </Panel>
+            <Panel index="03" title="Your drafts">
               <DataTable
                 caption="Your draft research requests"
                 columns={[
@@ -82,12 +118,17 @@ export default async function NewResearchPage({
                     key: "id",
                     label: "",
                     render: (r) => (
-                      <form action={deleteDraft}>
-                        <input type="hidden" name="id" value={r.id} />
-                        <Button type="submit" variant="secondary" size="sm">
-                          Delete
-                        </Button>
-                      </form>
+                      <div className="stack-3">
+                        {r.visibility === "public" ? (
+                          <StepForm step="publish" id={String(r.id)} label="Publish" />
+                        ) : null}
+                        <form action={deleteDraft}>
+                          <input type="hidden" name="id" value={r.id} />
+                          <Button type="submit" variant="ghost" size="sm">
+                            Delete
+                          </Button>
+                        </form>
+                      </div>
                     ),
                   },
                 ]}

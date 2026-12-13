@@ -148,3 +148,8 @@ test("the SATO.AI draft run refuses callers without the cron secret", async ({
   });
   expect(bad.status()).toBe(401);
 });
+
+test("an unknown or malformed research request is a 404", async ({ page }) => {
+  expect((await page.goto("/research/00000000-0000-4000-8000-000000000000"))?.status()).toBe(404);
+  expect((await page.goto("/research/not-an-id"))?.status()).toBe(404);
+});

@@ -300,8 +300,9 @@ describe("research", () => {
         [U2],
       );
       await q(
-        `insert into public.research_proposals (request_id, researcher_id, agent_id, pitch, quoted_coal)
-         select $1, $2, id, 'A proposal long enough to pass the check', 10 from public.agents where slug = 'solver-2'`,
+        `insert into public.research_proposals (request_id, researcher_id, agent_id, pitch, quoted_coal, status)
+         select $1, $2, id, 'A proposal long enough to pass the check', 10, 'accepted'
+           from public.agents where slug = 'solver-2'`,
         [draftId, U2],
       );
     });
@@ -319,10 +320,7 @@ describe("research", () => {
     );
     expect(asRequester.rows).toHaveLength(0);
     await as(db, { role: "authenticated", uid: U2 }, () =>
-      q(
-        "update public.research_submissions set status = 'submitted' where id = $1",
-        [subId],
-      ),
+      q("select public.research_submit($1)", [subId]),
     );
     const seen = await as(db, { role: "authenticated", uid: U1 }, () =>
       q("select id from public.research_submissions where id = $1", [subId]),

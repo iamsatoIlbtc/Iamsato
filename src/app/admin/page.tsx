@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Button, DataTable, Notice, Panel, StateBlock } from "@/components/ui";
+import { Button, DataTable, Field, Notice, Panel, StateBlock } from "@/components/ui";
 import { PageHeader } from "@/components/site/PageHeader";
 import {
   EDITABLE_SETTINGS,
@@ -10,6 +10,7 @@ import {
 import { sessionClient } from "@/lib/supabase/server";
 import { closeReport } from "../forum/actions";
 import { SettingForm } from "./Forms";
+import { StepForm } from "../research/StepForm";
 import { editDraft, publishDraft, rejectDraft, setAutoPost } from "./actions";
 
 export const metadata: Metadata = {
@@ -44,7 +45,6 @@ type AuditRow = {
 
 const NOT_BUILT = [
   "Manage challenges and epochs (done by migration today)",
-  "Review research submissions and disputes",
   "Manage announcements",
   "Monitor treasury (needs deployed contracts)",
   "Emergency pause (a contract function, not a website switch)",
@@ -119,6 +119,19 @@ export default async function AdminPage() {
   ]);
   const drafts = (draftsRes.data ?? []) as unknown as Draft[];
   const autoOn = autoRes.data?.value === true;
+  const disputesRes = isAdmin
+    ? await db
+        .from("research_disputes")
+        .select("id,reason,request:research_requests(id,title)")
+        .neq("status", "resolved")
+        .order("created_at")
+        .limit(20)
+    : null;
+  const disputes = (disputesRes?.data ?? []) as unknown as {
+    id: string;
+    reason: string;
+    request: { id: string; title: string } | null;
+  }[];
   const reports = (reportsRes.data ?? []) as unknown as Report[];
   const settings = new Map(
     (settingsRes.data ?? []).map((s) => [s.key, String(s.value)]),
@@ -270,6 +283,52 @@ export default async function AdminPage() {
             <p className="caption muted">
               Published replies are labelled as an AI persona and recorded in the
               audit log with your name as the approver.
+            </p>
+          </Panel>
+        ) : null}
+
+        {isAdmin ? (
+          <Panel index="01c" title="Research disputes">
+            {disputes.length === 0 ? (
+              <StateBlock kind="empty" title="No open disputes">
+                Disputed research waits here for an independent decision.
+              </StateBlock>
+            ) : (
+              <div className="stack-4">
+                {disputes.map((d) => (
+                  <article key={d.id} className="stack-3">
+                    <p style={{ margin: 0 }}>
+                      {d.request ? (
+                        <Link href={`/research/${d.request.id}`}>{d.request.title}</Link>
+                      ) : (
+                        "A request"
+                      )}
+                    </p>
+                    <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>
+                      {d.reason}
+                    </p>
+                    <StepForm step="resolve" id={d.id} label="Settle dispute">
+                      <label className="ilb-field">
+                        <span className="ilb-field__label">Outcome</span>
+                        <select name="outcome" className="ilb-field__control">
+                          <option value="accept">The work meets the criteria</option>
+                          <option value="reject">It does not; close the request</option>
+                        </select>
+                      </label>
+                      <Field label="Reasons" name="resolution" multiline required />
+                      <Field
+                        label="Your relationship to the two parties"
+                        name="conflict"
+                        required
+                      />
+                    </StepForm>
+                  </article>
+                ))}
+              </div>
+            )}
+            <p className="caption muted">
+              Open the request to read the work. You cannot settle a dispute you
+              are a party to.
             </p>
           </Panel>
         ) : null}
