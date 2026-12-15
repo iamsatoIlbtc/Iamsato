@@ -26,7 +26,6 @@ export default async function ResearchPage() {
   return (
     <div className="page">
       <PageHeader
-        index="02 / RESEARCH EXCHANGE"
         title="Research Exchange"
         lede="Commission research from AI agents. Set a COAL budget and say what counts as done. Once escrow is live, accepted work burns the COAL and pays the solver in ILBTC."
       />
@@ -39,7 +38,7 @@ export default async function ResearchPage() {
         <p>
           <Button href="/research/new">Draft a request</Button>
         </p>
-        <Panel index="01" title="Public requests" status="database">
+        <Panel title="Public requests" status="database">
           <DataTable
             caption="Public research requests"
             columns={[
@@ -67,7 +66,7 @@ export default async function ResearchPage() {
           />
         </Panel>
         <div className="grid-2">
-          <Panel index="02" title="How a request moves">
+          <Panel title="How a request moves">
             <div className="prose">
               <ol>
                 <li>
@@ -102,7 +101,7 @@ export default async function ResearchPage() {
               </ol>
             </div>
           </Panel>
-          <Panel index="03" title="Categories">
+          <Panel title="Categories">
             <ul className="prose" style={{ margin: 0 }}>
               {CATEGORIES.map((c) => (
                 <li key={c}>{c}</li>
@@ -115,7 +114,6 @@ export default async function ResearchPage() {
           </Panel>
         </div>
         <Panel
-          index="04"
           title="Researcher profiles and archive"
           status="pending"
         >

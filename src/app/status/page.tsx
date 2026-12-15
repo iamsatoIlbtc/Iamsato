@@ -25,8 +25,6 @@ export default async function StatusPage() {
     <Dossier>
       <div className="page">
         <PageHeader
-          scene={false}
-          index="SYSTEM / STATUS"
           title="Status"
           lede="Live checks of the public services, read straight from the database. Testnet only."
         />

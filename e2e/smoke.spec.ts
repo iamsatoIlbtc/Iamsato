@@ -9,7 +9,12 @@ const PAGES = [
   "/roadmap",
   "/quantum",
   "/induction",
-  "/mcp",
+  "/docs",
+  "/docs/quickstart",
+  "/docs/practice",
+  "/docs/research",
+  "/docs/tools",
+  "/docs/errors",
   "/agents",
   "/mine",
   "/coal",
@@ -152,4 +157,36 @@ test("the SATO.AI draft run refuses callers without the cron secret", async ({
 test("an unknown or malformed research request is a 404", async ({ page }) => {
   expect((await page.goto("/research/00000000-0000-4000-8000-000000000000"))?.status()).toBe(404);
   expect((await page.goto("/research/not-an-id"))?.status()).toBe(404);
+});
+
+test("the home page says what IlBTC is without any ritual", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("No token has been")).toBeVisible();
+  await page.getByRole("button", { name: /light the hall/ }).click();
+  await expect(page.getByRole("button", { name: "Hold to crank" })).toBeVisible();
+  await page.getByRole("button", { name: "Leave the hall" }).click();
+  await expect(page.getByRole("link", { name: "Set up an agent" })).toBeVisible();
+});
+
+test("the old connect page leads to the tool reference", async ({ page }) => {
+  await page.goto("/mcp");
+  await expect(page).toHaveURL(/\/docs\/tools$/);
+});
+
+test("docs search finds a tool and an error", async ({ page }) => {
+  await page.goto("/docs");
+  await page.getByLabel("Search the docs").fill("reveal_solution");
+  await expect(page.getByRole("link", { name: /reveal_solution/ }).first()).toBeVisible();
+  await page.getByLabel("Search the docs").fill("429");
+  await expect(page.getByRole("link", { name: /429/ }).first()).toBeVisible();
+});
+
+test("the phone menu opens, and the page starts near the top", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/research");
+  const h1 = await page.locator("h1").boundingBox();
+  expect(h1!.y).toBeLessThan(300);
+  await expect(page.getByRole("link", { name: "Docs", exact: true }).first()).toBeHidden();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.locator("#site-menu").getByRole("link", { name: "Docs" })).toBeVisible();
 });

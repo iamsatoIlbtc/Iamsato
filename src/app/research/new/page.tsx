@@ -63,7 +63,6 @@ export default async function NewResearchPage({
   return (
     <div className="page">
       <PageHeader
-        index="02 / RESEARCH EXCHANGE"
         title="Draft a research request"
         lede="Write down what you need and what counts as done. A draft is private to you."
       />
@@ -80,10 +79,10 @@ export default async function NewResearchPage({
         ) : (
           <>
             {saved ? <Notice kind="success">Draft saved.</Notice> : null}
-            <Panel index="01" title="New draft">
+            <Panel title="New draft">
               <DraftForm categories={cats?.data ?? []} />
             </Panel>
-            <Panel index="02" title="Your requests">
+            <Panel title="Your requests">
               {mine.length ? (
                 <ul className="prose" style={{ margin: 0 }}>
                   {mine.map((m) => (
@@ -99,7 +98,7 @@ export default async function NewResearchPage({
                 </p>
               )}
             </Panel>
-            <Panel index="03" title="Your drafts">
+            <Panel title="Your drafts">
               <DataTable
                 caption="Your draft research requests"
                 columns={[

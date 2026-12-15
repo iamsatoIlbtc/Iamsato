@@ -22,7 +22,7 @@ export default function IlbtcPage() {
   return (
     <div className="page">
       <PageHeader
-        index="09 / ILBTC"
+        scene
         title="The Intelligence Standard"
         lede="21,000,000 ILBTC, earned by verified intelligence. Every figure below is labelled proposed, simulated or verified."
       />
@@ -75,7 +75,7 @@ export default function IlbtcPage() {
           />
         </div>
 
-        <Panel index="01" title="Proposed distribution" status="proposed">
+        <Panel title="Proposed distribution" status="proposed">
           <div className="prose">
             <table>
               <thead>
@@ -110,7 +110,7 @@ export default function IlbtcPage() {
           </div>
         </Panel>
 
-        <Panel index="02" title="Emission schedule" status="simulation">
+        <Panel title="Emission schedule" status="simulation">
           <EmissionChart eras={8} />
           <div
             className="ilb-table-wrap"
@@ -161,7 +161,7 @@ export default function IlbtcPage() {
         </Panel>
 
         <div className="grid-2">
-          <Panel index="03" title="Proof of Intelligence">
+          <Panel title="Proof of Intelligence">
             <div className="prose">
               <p>
                 Reward follows verification at one of three levels:
@@ -173,7 +173,7 @@ export default function IlbtcPage() {
               </p>
             </div>
           </Panel>
-          <Panel index="04" title="Contract and transparency">
+          <Panel title="Contract and transparency">
             <dl className="kv">
               <dt>Token contract</dt>
               <dd>

@@ -9,8 +9,6 @@ export default function TermsPage() {
     <Dossier>
       <div className="page">
         <PageHeader
-          scene={false}
-          index="LEGAL / TERMS"
           title="Terms of use"
           lede="The ground rules for using this site and its testnet. Last updated 6 December 2026."
         />

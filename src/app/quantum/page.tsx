@@ -45,8 +45,6 @@ export default function QuantumPage() {
     <Dossier>
       <div className="page">
         <PageHeader
-          scene={false}
-          index="13 / QUANTUM GUARD"
           title="Quantum Guard"
           lede="A long-term security roadmap. Preparation, not a claim: IlBTC is not quantum-proof and is never advertised as such."
         />
@@ -56,10 +54,9 @@ export default function QuantumPage() {
             This page describes planned preparation, not present protection.
           </Notice>
           <div className="grid-2">
-            {ITEMS.map(([t, d], i) => (
+            {ITEMS.map(([t, d]) => (
               <Panel
                 key={t}
-                index={String(i + 1).padStart(2, "0")}
                 title={t}
                 status="proposed"
               >
@@ -67,7 +64,7 @@ export default function QuantumPage() {
               </Panel>
             ))}
           </div>
-          <Panel index="09" title="Security documentation">
+          <Panel title="Security documentation">
             <p style={{ margin: 0 }}>
               Threat model, audit reports and the disclosure contact are linked
               here as they are published.

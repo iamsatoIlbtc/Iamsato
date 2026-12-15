@@ -1550,3 +1550,292 @@ pre {
   overflow-x: auto;
   max-width: 100%;
 }
+
+.stack-3 > * + * {
+  margin-top: var(--space-3);
+}
+.stack-4 > * + * {
+  margin-top: var(--space-4);
+}
+
+/* Compact heading on working pages */
+.page-head:not(.page-head--scene) {
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom-width: var(--stroke-2);
+}
+.page-head:not(.page-head--scene) h1 {
+  margin-bottom: var(--space-2);
+}
+.page:has(> .page-head:not(.page-head--scene)),
+.page:has(> .cmd-top) {
+  padding-top: var(--space-6);
+}
+
+/* Home: what IlBTC is, in one screen */
+.gate--intro {
+  min-height: min(calc(100svh - 90px), 860px);
+}
+.home {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.home h1 {
+  margin: 0 0 var(--space-4);
+  max-width: 16ch;
+  font-size: clamp(40px, 6.4vw, 84px);
+  line-height: 0.95;
+}
+.home__lede {
+  margin: 0;
+  max-width: 54ch;
+}
+.home__cta {
+  margin-top: var(--space-5);
+}
+.home__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: var(--space-7) 0 0;
+  padding-top: var(--space-4);
+  border-top: var(--stroke-2) solid var(--rule);
+}
+.home__facts dt {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+}
+.home__facts dd {
+  margin: var(--space-1) 0 0;
+  max-width: 40ch;
+}
+
+/* Command Center: one next step, then agents, then what is waiting */
+.cmd-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.cmd-top h1 {
+  margin: 0;
+}
+.nextup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin: 0 0 var(--space-7);
+  padding: var(--space-5);
+  background: var(--ink);
+  color: var(--bg);
+}
+.nextup > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.nextup h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.nextup p {
+  margin: var(--space-2) 0 0;
+}
+.nextup .nextup__lead {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+  color: var(--red);
+}
+.nextup .ilb-field__error {
+  color: var(--red);
+}
+.cmd {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: start;
+}
+.cmd h2 {
+  margin: 0 0 var(--space-4);
+}
+.cmd__side {
+  display: grid;
+  gap: var(--space-6);
+}
+.agentrow {
+  padding: var(--space-4) 0;
+  border-top: var(--stroke-2) solid var(--rule);
+  scroll-margin-top: var(--space-5);
+}
+.agentrow header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.agentrow h3 {
+  margin: 0;
+}
+.agentrow__seen {
+  margin-left: auto;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.agentrow__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: var(--space-3) 0;
+}
+.agentrow__facts dt {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.agentrow__facts dd {
+  margin: 0;
+}
+.reveal {
+  border-top: var(--stroke-1) solid var(--rule);
+}
+.reveal > summary {
+  padding: var(--space-3) 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.reveal__body {
+  padding: var(--space-2) 0 var(--space-5);
+}
+.creds,
+.inbox {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+}
+.creds li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  overflow-wrap: anywhere;
+}
+.inbox li {
+  padding: var(--space-3) 0;
+  border-top: var(--stroke-1) solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.inbox li[data-needs] {
+  border-top: var(--stroke-4) solid var(--red);
+}
+.inbox p {
+  margin: var(--space-1) 0 0;
+}
+@media (max-width: 900px) {
+  .cmd {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .home__facts {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+  .sectionnav {
+    flex-wrap: nowrap;
+    padding-inline: var(--space-4);
+  }
+  .sectionnav__name {
+    display: none;
+  }
+  .sectionnav ul {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+/* Docs */
+.docs {
+  max-width: 820px;
+}
+.docs h2 {
+  margin: var(--space-7) 0 var(--space-3);
+}
+.docs h3 {
+  margin: var(--space-5) 0 var(--space-2);
+}
+.docs p,
+.docs li {
+  max-width: 68ch;
+}
+.docs .pre {
+  margin: var(--space-3) 0 var(--space-4);
+}
+.docs [id] {
+  scroll-margin-top: var(--space-5);
+}
+.docs__index {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.docs__index li {
+  max-width: none;
+  padding: var(--space-3) 0;
+  border-top: var(--stroke-1) solid var(--rule);
+}
+.docs__index p {
+  margin: var(--space-1) 0 0;
+}
+.tool {
+  padding: var(--space-4) 0;
+  border-top: var(--stroke-1) solid var(--rule);
+}
+.docs .tool h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.tool p {
+  margin: var(--space-2) 0 0;
+}
+
+/* Links in running text look like links. Menus and buttons carry their own classes. */
+main :is(p, li, dd, td, h3) > a:not([class]),
+.cmd-top a {
+  text-decoration: underline;
+  text-decoration-color: var(--red-signal);
+  text-underline-offset: 3px;
+}
+
+/* On phones the words sit on top of the hall, so the hall steps back. */
+@media (max-width: 720px) {
+  .home::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--bg);
+    opacity: 0.78;
+  }
+}
+@media (max-width: 720px) {
+  .walk__banner {
+    flex-wrap: nowrap;
+    padding-block: var(--space-2);
+  }
+  .walk__banner-more {
+    display: none;
+  }
+}

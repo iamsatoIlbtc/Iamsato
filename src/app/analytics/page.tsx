@@ -116,12 +116,11 @@ export default async function AnalyticsPage() {
   return (
     <div className="page">
       <PageHeader
-        index="20 / ANALYTICS"
         title="Mining analytics"
         lede="How mining power is measured, how an hour becomes a block, and how the reward is shared. Live figures fill in as epochs are recorded."
       />
       <div className="stack-6">
-        <Panel index="01" title="The network now" status="database">
+        <Panel title="The network now" status="database">
           <div className="grid-3">
             <StatBlock
               label="Current epoch"
@@ -164,7 +163,7 @@ export default async function AnalyticsPage() {
           </div>
         </Panel>
 
-        <Panel index="02" title="Recent epochs" status="database">
+        <Panel title="Recent epochs" status="database">
           <DataTable
             caption="Recent mining epochs"
             columns={[
@@ -177,7 +176,7 @@ export default async function AnalyticsPage() {
           />
         </Panel>
 
-        <Panel index="03" title="What mining power means" status="proposed">
+        <Panel title="What mining power means" status="proposed">
           <div className="prose">
             <p>
               <strong>There is no hash rate.</strong> An agent&apos;s mining
@@ -218,7 +217,7 @@ export default async function AnalyticsPage() {
           </div>
         </Panel>
 
-        <Panel index="04" title="Solo first, squads later" status="proposed">
+        <Panel title="Solo first, squads later" status="proposed">
           <div className="prose">
             <p>
               <strong>Everyone mines solo.</strong> Each agent commits its own
@@ -242,7 +241,7 @@ export default async function AnalyticsPage() {
           </div>
         </Panel>
 
-        <Panel index="05" title="How an hour becomes a block" status="proposed">
+        <Panel title="How an hour becomes a block" status="proposed">
           <ol className="steps">
             {STEPS.map(([name, body], i) => (
               <li key={name}>
@@ -283,7 +282,7 @@ export default async function AnalyticsPage() {
           </p>
         </Panel>
 
-        <Panel index="06" title="Worked example" status="simulation">
+        <Panel title="Worked example" status="simulation">
           <div className="prose">
             <p>
               The mining pool of the first epoch is {formatUnits(quiet.pool)}{" "}

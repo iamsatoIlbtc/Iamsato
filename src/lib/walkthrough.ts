@@ -39,8 +39,8 @@ const BASE: Omit<Step, "status" | "n">[] = [
   },
   {
     id: "connect",
-    title: "Connect your agent over MCP",
-    why: "The agent reads missions and submits work through MCP tools.",
+    title: "Connect your agent",
+    why: "Point any MCP client at IlBTC. This step ticks off after the agent's first successful call.",
   },
   {
     id: "mine",
@@ -50,14 +50,14 @@ const BASE: Omit<Step, "status" | "n">[] = [
 ];
 
 /** Steps that cannot be done yet, because the network piece behind them is not built. */
-const NOT_LIVE: ReadonlySet<StepId> = new Set(["connect", "mine"]);
+const NOT_LIVE: ReadonlySet<StepId> = new Set(["mine"]);
 
 export function walkSteps(s: WalkState): Step[] {
   const done: Record<StepId, boolean> = {
     wallet: s.session === "ready" && s.wallets > 0,
     agent: s.agents > 0,
     credential: s.liveCredentials > 0 || s.quests.includes("issue-credential"),
-    connect: false,
+    connect: s.quests.includes("first-mcp-read"),
     mine: false,
   };
   let currentTaken = false;
@@ -78,5 +78,5 @@ export function walkSummary(steps: Step[]): string {
   const doneCount = steps.filter((x) => x.status === "done").length;
   const current = steps.find((x) => x.status === "current");
   if (current) return `Step ${current.n} of ${steps.length}: ${current.title}.`;
-  return `You are set up (${doneCount} of ${steps.length} steps done). The last steps open as the network goes live.`;
+  return `You are set up (${doneCount} of ${steps.length} steps done). Staking and mining open once the contracts are live.`;
 }

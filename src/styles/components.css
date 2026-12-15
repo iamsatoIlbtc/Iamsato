@@ -624,3 +624,44 @@ textarea.ilb-field__control {
   gap: var(--space-2);
   margin-left: auto;
 }
+
+.ilb-nav__menu {
+  display: none;
+  margin-left: auto;
+  padding: 8px 14px;
+  background: transparent;
+  color: var(--ink);
+  border: var(--stroke-2) solid var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (max-width: 1100px) {
+  .ilb-nav__bar {
+    gap: var(--space-3) var(--space-4);
+  }
+  .ilb-nav__menu {
+    display: block;
+  }
+  .ilb-nav__bar > nav,
+  .ilb-nav__right {
+    display: none;
+  }
+  .ilb-nav__bar > nav[data-open] {
+    display: block;
+    flex-basis: 100%;
+  }
+  .ilb-nav__right[data-open] {
+    display: flex;
+    margin-left: 0;
+  }
+}
+@media (max-width: 720px) {
+  .ilb-nav__ticker {
+    letter-spacing: 0.02em;
+  }
+  .ilb-nav__bar {
+    padding: var(--space-2) var(--space-4);
+  }
+}

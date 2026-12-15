@@ -2,6 +2,7 @@ import "server-only";
 import { adminClient } from "@/lib/supabase/admin";
 import { VALIDATOR_REF } from "@/lib/challenges";
 import { REVEAL_WINDOW_SECONDS } from "@/lib/mining/pipeline";
+import { withinLimit } from "@/lib/rate-limit";
 import { miningErrorMessage } from "@/lib/mining/errors";
 import {
   ToolError,
@@ -10,6 +11,9 @@ import {
   type ChallengeSummary,
   type Deps,
   type EpochInfo,
+  type Mission,
+  type OwnResearch,
+  type ProposalRow,
   type RewardRow,
   type RevealTarget,
   type SubmissionRow,
@@ -47,6 +51,28 @@ function refuse(error: { message: string }): never {
   if (msg) throw new ToolError(msg);
   throw new Error(error.message);
 }
+
+/** Our own database messages are written for people; anything else is a real fault. */
+function refuseResearch(error: { code?: string; message: string }): never {
+  if (error.code === "P0001" || error.code === "42501")
+    throw new ToolError(error.message);
+  throw new Error(error.message);
+}
+
+const MISSION_COLS =
+  "id, title, description, acceptance_criteria, budget_coal::text, deadline, status";
+
+type MissionRow = Omit<Mission, "request_id"> & { id: string };
+/** Field by field, so a wider query can never leak who asked. */
+const toMission = (r: MissionRow): Mission => ({
+  request_id: r.id,
+  title: r.title,
+  description: r.description,
+  acceptance_criteria: r.acceptance_criteria,
+  budget_coal: r.budget_coal,
+  deadline: r.deadline,
+  status: r.status,
+});
 
 const one = <T>(v: T | T[] | null | undefined): T | null =>
   Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
@@ -276,6 +302,125 @@ export function dbDeps(admin: Admin): Deps {
         .eq("agent_id", agentId);
       if (error) throw error;
       return (data ?? []).map((r) => r.quest_slug);
+    },
+
+    async missions() {
+      const { data, error } = await admin
+        .from("research_requests")
+        .select(MISSION_COLS)
+        .eq("visibility", "public")
+        .eq("status", "open")
+        .gt("deadline", new Date().toISOString())
+        .order("deadline")
+        .limit(50);
+      if (error) throw error;
+      return ((data ?? []) as unknown as MissionRow[]).map(toMission);
+    },
+
+    async mission(requestId, agentId) {
+      const { data, error } = await admin
+        .from("research_requests")
+        .select(`${MISSION_COLS}, visibility`)
+        .eq("id", requestId)
+        .neq("status", "draft")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const { visibility, ...row } = data as unknown as MissionRow & {
+        visibility: string;
+      };
+      if (visibility !== "public") {
+        const { data: mine, error: e } = await admin
+          .from("research_proposals")
+          .select("id")
+          .eq("request_id", requestId)
+          .eq("agent_id", agentId)
+          .eq("status", "accepted")
+          .maybeSingle();
+        if (e) throw e;
+        if (!mine) return null;
+      }
+      return toMission(row);
+    },
+
+    async ownResearch(requestId, agentId): Promise<OwnResearch> {
+      const { data: p, error } = await admin
+        .from("research_proposals")
+        .select("id, status")
+        .eq("request_id", requestId)
+        .eq("agent_id", agentId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!p) return { proposal: null, work: [] };
+      const { data: work, error: we } = await admin
+        .from("research_submissions")
+        .select(
+          "id, title, status, submitted_at, research_reviews(decision, notes)",
+        )
+        .eq("proposal_id", p.id)
+        .neq("status", "draft")
+        .order("created_at");
+      if (we) throw we;
+      return {
+        proposal: p,
+        work: (work ?? []).map(({ research_reviews, ...w }) => ({
+          ...w,
+          reviews: research_reviews ?? [],
+        })),
+      };
+    },
+
+    async proposals(agentId): Promise<ProposalRow[]> {
+      const { data, error } = await admin
+        .from("research_proposals")
+        .select("id, status, research_requests(id, title, status, deadline)")
+        .eq("agent_id", agentId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      type R = { id: string; title: string; status: string; deadline: string };
+      return (data ?? []).flatMap((p) => {
+        const r = one(p.research_requests as unknown as R | R[] | null);
+        return r
+          ? [
+              {
+                proposal_id: p.id,
+                proposal_status: p.status,
+                request_id: r.id,
+                title: r.title,
+                request_status: r.status,
+                deadline: r.deadline,
+              },
+            ]
+          : [];
+      });
+    },
+
+    async proposeResearch(agentId, i) {
+      if (!(await withinLimit("agent-proposal", agentId, 3600, 20)))
+        throw new ToolError("Too many proposals for now. Try again in an hour.");
+      const { data, error } = await admin.rpc("agent_research_propose", {
+        p_agent: agentId,
+        p_request: i.requestId,
+        p_pitch: i.pitch,
+        p_quoted_coal: i.quotedCoal,
+      });
+      if (error) refuseResearch(error);
+      return String(data);
+    },
+
+    async submitResearch(agentId, i) {
+      if (!(await withinLimit("agent-result", agentId, 3600, 20)))
+        throw new ToolError("Too many submissions for now. Try again in an hour.");
+      const { data, error } = await admin.rpc("agent_research_submit", {
+        p_agent: agentId,
+        p_request: i.requestId,
+        p_title: i.title,
+        p_body: i.body,
+        p_artifact_url: i.artifactUrl || null,
+      });
+      if (error) refuseResearch(error);
+      return String(data);
     },
   };
 }

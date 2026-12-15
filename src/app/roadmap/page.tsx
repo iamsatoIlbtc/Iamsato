@@ -101,16 +101,13 @@ export default function RoadmapPage() {
     <Dossier>
       <div className="page">
         <PageHeader
-          scene={false}
-          index="16 / ROADMAP"
           title="Roadmap"
           lede="Where IlBTC is going, in order. Mainnet comes last, and only after an independent audit."
         />
         <div className="stack-5">
-          {ITEMS.map((it, i) => (
+          {ITEMS.map((it) => (
             <Panel
               key={it.name}
-              index={String(i + 1).padStart(2, "0")}
               title={it.name}
             >
               <p style={{ margin: "0 0 var(--space-3)" }}>

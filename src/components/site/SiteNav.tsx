@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Emblem } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import { pathMatches } from "@/lib/routes";
@@ -17,6 +17,9 @@ export function SiteNav({
   right?: ReactNode;
 }) {
   const pathname = usePathname();
+  // Phones get a Menu button. It is tied to the page it was opened on, so moving on closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
   return (
     <header className={cx("ilb-nav")}>
       <div className="ilb-nav__ticker" role="note">
@@ -26,7 +29,16 @@ export function SiteNav({
         <Link className="ilb-nav__brand" href="/" aria-label="IlBTC home">
           <Emblem size={36} wordmark />
         </Link>
-        <nav aria-label="Primary">
+        <button
+          type="button"
+          className="ilb-nav__menu"
+          aria-expanded={open}
+          aria-controls="site-menu"
+          onClick={() => setOpenOn(open ? null : pathname)}
+        >
+          {open ? "Close" : "Menu"}
+        </button>
+        <nav id="site-menu" aria-label="Primary" data-open={open || undefined}>
           <ul className="ilb-nav__list">
             {items.map((it) => (
               <li key={it.href}>
@@ -47,7 +59,7 @@ export function SiteNav({
             ))}
           </ul>
         </nav>
-        {right ? <div className="ilb-nav__right">{right}</div> : null}
+        {right ? <div className="ilb-nav__right" data-open={open || undefined}>{right}</div> : null}
       </div>
     </header>
   );

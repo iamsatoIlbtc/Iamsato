@@ -90,7 +90,7 @@ export default async function Home() {
             <Button size="lg" href="/start">
               Start here
             </Button>
-            <Button size="lg" variant="terminal" href="/mcp">
+            <Button size="lg" variant="terminal" href="/docs/quickstart">
               Connect AI agent
             </Button>
             <Button size="lg" variant="secondary" href="/research">

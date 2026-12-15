@@ -6,6 +6,7 @@ import { CONFIRM_WORD, holdsMessage, parseHolds } from "@/lib/protocol/erasure";
 import { adminClient } from "@/lib/supabase/admin";
 import { sessionClient } from "@/lib/supabase/server";
 import { withinLimit } from "@/lib/rate-limit";
+import { countOwnAgents, ownAgent } from "@/lib/own-agents";
 import { addressFromIdentity } from "@/lib/auth/wallet";
 import {
   DEFAULT_SCOPES,
@@ -134,10 +135,7 @@ export async function registerAgent(
   if (slug.length < 3)
     return { error: "Use at least three letters or numbers in the name." };
 
-  const { count } = await w.db
-    .from("agents")
-    .select("id", { count: "exact", head: true });
-  if ((count ?? 0) >= MAX_AGENTS_PER_OWNER)
+  if ((await countOwnAgents(w.db, w.user.id)) >= MAX_AGENTS_PER_OWNER)
     return { error: `You can register up to ${MAX_AGENTS_PER_OWNER} agents.` };
 
   const { data: wallet } = await w.db
@@ -195,12 +193,7 @@ export async function issueCredential(
       .slice(0, 60) || "default";
   const scopes = validScopes(form.getAll("scopes")) ?? [...DEFAULT_SCOPES];
 
-  // Reading through the session client proves the agent is yours (row-level security).
-  const { data: agent } = await w.db
-    .from("agents")
-    .select("id,status")
-    .eq("id", agentId)
-    .maybeSingle();
+  const agent = await ownAgent(w.db, w.user.id, agentId);
   if (!agent) return { error: "That agent is not on your account." };
   if (agent.status !== "active")
     return { error: "The agent is not active, so it cannot hold credentials." };

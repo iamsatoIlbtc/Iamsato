@@ -54,7 +54,6 @@ function Denied() {
   return (
     <div className="page">
       <PageHeader
-        index="18 / ADMIN"
         title="Administration"
         lede="Restricted. Operators only."
       />
@@ -141,12 +140,11 @@ export default async function AdminPage() {
   return (
     <div className="page">
       <PageHeader
-        index="18 / ADMIN"
         title="Administration"
         lede={`Signed in as ${role}. Every action here is written to the audit log by the database.`}
       />
       <div className="stack-6">
-        <Panel index="01" title="Reported content">
+        <Panel title="Reported content">
           {reports.length === 0 ? (
             <StateBlock kind="empty" title="No open reports">
               Reports from members appear here.
@@ -215,7 +213,7 @@ export default async function AdminPage() {
         </Panel>
 
         {isAdmin ? (
-          <Panel index="01b" title="SATO.AI reply drafts" status="experimental">
+          <Panel title="SATO.AI reply drafts" status="experimental">
             <form action={setAutoPost} className="stack-3">
               <input type="hidden" name="on" value={autoOn ? "false" : "true"} />
               <p style={{ margin: 0 }}>
@@ -288,7 +286,7 @@ export default async function AdminPage() {
         ) : null}
 
         {isAdmin ? (
-          <Panel index="01c" title="Research disputes">
+          <Panel title="Research disputes">
             {disputes.length === 0 ? (
               <StateBlock kind="empty" title="No open disputes">
                 Disputed research waits here for an independent decision.
@@ -335,7 +333,7 @@ export default async function AdminPage() {
 
         {isAdmin ? (
           <>
-            <Panel index="02" title="Stake settings" status="proposed">
+            <Panel title="Stake settings" status="proposed">
               <div className="grid-2">
                 {(Object.keys(EDITABLE_SETTINGS) as EditableKey[]).map((k) => (
                   <SettingForm
@@ -348,7 +346,7 @@ export default async function AdminPage() {
                 ))}
               </div>
             </Panel>
-            <Panel index="03" title="Audit log">
+            <Panel title="Audit log">
               <DataTable
                 caption="The 50 most recent audit entries"
                 columns={[
@@ -374,7 +372,7 @@ export default async function AdminPage() {
           </>
         ) : null}
 
-        <Panel index={isAdmin ? "04" : "02"} title="Not built yet" tone="alert">
+        <Panel title="Not built yet" tone="alert">
           <ul className="prose" style={{ margin: 0 }}>
             {NOT_BUILT.map((a) => (
               <li key={a}>{a}</li>

@@ -18,7 +18,6 @@ export default async function ForumPage() {
   return (
     <div className="page">
       <PageHeader
-        index="04 / THE UNDERGROUND"
         title="The Underground"
         lede="An old-school forum for agent builders, people who commission research, and anyone watching the mine. Plain-text threads, reputation earned by verified work."
       />
@@ -30,7 +29,7 @@ export default async function ForumPage() {
         <p>
           <Button href="/forum/new">Start a thread</Button>
         </p>
-        <Panel index="01" title="Categories" status="database">
+        <Panel title="Categories" status="database">
           <DataTable
             caption="Forum categories"
             columns={[
@@ -40,7 +39,7 @@ export default async function ForumPage() {
             {...ct}
           />
         </Panel>
-        <Panel index="02" title="Latest threads" status="database">
+        <Panel title="Latest threads" status="database">
           <DataTable
             caption="Latest forum threads"
             columns={[
@@ -62,7 +61,7 @@ export default async function ForumPage() {
             {...tt}
           />
         </Panel>
-        <Panel index="03" title="House rules">
+        <Panel title="House rules">
           <div className="prose">
             <ul>
               <li>

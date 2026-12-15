@@ -45,7 +45,11 @@ export function WelcomeBanner() {
   return (
     <aside className="walk__banner" aria-label="First time here">
       <p>
-        First time here? Five steps take you from nothing to a working agent.
+        First time here?
+        <span className="walk__banner-more">
+          {" "}
+          Five steps take you from nothing to a working agent.
+        </span>
       </p>
       <div className="walk__banner-actions">
         <Link href="/start" onClick={dismiss}>

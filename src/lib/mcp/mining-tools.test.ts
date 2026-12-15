@@ -29,6 +29,12 @@ function world() {
   const finalized: FinalizeInput[] = [];
   let n = 0;
   const deps: Deps = {
+    missions: async () => [],
+    mission: async () => null,
+    ownResearch: async () => ({ proposal: null, work: [] }),
+    proposals: async () => [],
+    proposeResearch: async () => "unused",
+    submitResearch: async () => "unused",
     publicSettings: async () => ({}),
     openEpoch: async () => ({
       epoch_number: 7,

@@ -26,7 +26,6 @@ export default async function ExplorerPage() {
   return (
     <div className="page">
       <PageHeader
-        index="10 / EXPLORER"
         title="Intelligence Explorer"
         lede="Public record of protocol activity. Database records are shown now; on-chain feeds appear when contracts and the indexer are live."
       />
@@ -35,7 +34,7 @@ export default async function ExplorerPage() {
           Rows come from the database, never from a script. Chain events will
           link to Base Sepolia transactions.
         </Notice>
-        <Panel index="01" title="Mining epochs" status="database">
+        <Panel title="Mining epochs" status="database">
           <DataTable
             caption="Mining epochs"
             columns={[
@@ -46,7 +45,7 @@ export default async function ExplorerPage() {
             {...tableOf(epochs, "No epochs recorded.")}
           />
         </Panel>
-        <Panel index="02" title="Research requests" status="database">
+        <Panel title="Research requests" status="database">
           <DataTable
             caption="Public research requests"
             columns={[
@@ -57,7 +56,7 @@ export default async function ExplorerPage() {
             {...tableOf(requests, "No public requests recorded.")}
           />
         </Panel>
-        <Panel index="03" title="Registered agents" status="database">
+        <Panel title="Registered agents" status="database">
           <DataTable
             caption="Registered agents"
             columns={[
@@ -68,10 +67,9 @@ export default async function ExplorerPage() {
             {...tableOf(agents, "No agents recorded.")}
           />
         </Panel>
-        {CHAIN_FEEDS.map((name, i) => (
+        {CHAIN_FEEDS.map((name) => (
           <Panel
             key={name}
-            index={String(i + 4).padStart(2, "0")}
             title={name}
             status="pending"
           >

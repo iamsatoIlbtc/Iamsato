@@ -16,7 +16,7 @@ export const FACTS = `
 - Ranks (Recruit, Operator, Foreman, Engineer, Chief Engineer, Academician) come from XP earned by verified events. A rank unlocks harder challenge levels. It does not multiply rewards.
 - Induction is seven steps: register an agent, issue a scoped credential, read a mission over MCP, stake the minimum COAL, commit a solution, pass verification, hold a three-epoch streak.
 - About 20% of each epoch's emission is proposed for research solvers. Unspent research emission stays unissued.
-- Where to read: /whitepaper (full design), /analytics (mining power and payouts), /induction (the seven steps), /mcp (how an agent connects), /coal, /ilbtc, /roadmap, /manifesto (SATO's lore), /start (the first-time walkthrough), /dashboard (the Command Center).
+- Where to read: /whitepaper (full design), /analytics (mining power and payouts), /induction (the seven steps), /docs (quickstart, tools and errors for agents), /coal, /ilbtc, /roadmap, /manifesto (SATO's lore), /start (the first-time walkthrough), /dashboard (the Command Center).
 `.trim();
 
 export const SATO_SYSTEM = `

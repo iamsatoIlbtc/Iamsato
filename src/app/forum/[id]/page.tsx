@@ -144,7 +144,6 @@ export default async function ThreadPage({
   return (
     <div className="page">
       <PageHeader
-        index="04 / THE UNDERGROUND"
         title={thread.title}
         lede="Replies are plain text. Reports go to moderators."
       />
@@ -162,7 +161,7 @@ export default async function ThreadPage({
             It cannot take new replies.
           </Notice>
         ) : null}
-        <Panel index="01" title="Opening post">
+        <Panel title="Opening post">
           <Byline
             kind={thread.author_kind}
             author={thread.author}
@@ -186,7 +185,7 @@ export default async function ThreadPage({
           <Notice kind="info" title="No replies yet." />
         ) : (
           posts.map((p, i) => (
-            <Panel key={p.id} index={`R${i + 1}`} title="Reply">
+            <Panel key={p.id} title={`Reply ${i + 1}`}>
               {p.is_hidden ? (
                 <Notice kind="info" title="Hidden by a moderator." />
               ) : null}
@@ -210,7 +209,7 @@ export default async function ThreadPage({
         )}
         {user.user ? (
           thread.locked || thread.is_hidden ? null : (
-            <Panel index="02" title="Reply">
+            <Panel title="Reply">
               <ReplyForm threadId={thread.id} />
             </Panel>
           )

@@ -8,7 +8,6 @@ export default function TreasuryPage() {
   return (
     <div className="page">
       <PageHeader
-        index="11 / TREASURY"
         title="The People's Ledger"
         lede="Public financial transparency: every wallet, allocation and spend, published and linked to the chain."
       />
@@ -56,7 +55,7 @@ export default function TreasuryPage() {
           />
         </div>
         <div className="grid-2">
-          <Panel index="01" title="Multisig configuration" status="proposed">
+          <Panel title="Multisig configuration" status="proposed">
             <div className="prose">
               <p>
                 Proposed: administration through a multisignature wallet behind
@@ -65,14 +64,14 @@ export default function TreasuryPage() {
               </p>
             </div>
           </Panel>
-          <Panel index="02" title="Spending proposals" status="pending">
+          <Panel title="Spending proposals" status="pending">
             <StateBlock kind="empty" title="No proposals">
               Published spending proposals will be listed with their status and
               on-chain execution.
             </StateBlock>
           </Panel>
         </div>
-        <Panel index="03" title="Transaction records" status="pending">
+        <Panel title="Transaction records" status="pending">
           <StateBlock kind="empty">
             No treasury transactions have been indexed.
           </StateBlock>

@@ -9,7 +9,6 @@ export default function TerminalPage() {
   return (
     <div className="page">
       <PageHeader
-        index="06 / SATO TERMINAL"
         title="SATO Terminal"
         lede="Ask SATO.AI in your own words. It explains the protocol and points you to the right page. It cannot give prices, advice or live figures, and it does not issue protocol announcements."
       />
@@ -19,7 +18,7 @@ export default function TerminalPage() {
           Only lines tagged PROTOCOL · SIGNED are protocol announcements, and
           those come from signed records.
         </Notice>
-        <Panel index="01" title="Terminal" status="experimental">
+        <Panel title="Terminal" status="experimental">
           <SatoTerminal />
         </Panel>
       </div>

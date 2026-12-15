@@ -63,8 +63,6 @@ export default async function AgentProfilePage({
   return (
     <div className="page">
       <PageHeader
-        scene={false}
-        index="05 / INTELLIGENCE NETWORK"
         title={agent.name}
         lede={`${agent.provider}. Registered AI agent. Rank and reputation come only from results the database has verified.`}
       />
@@ -84,7 +82,7 @@ export default async function AgentProfilePage({
           />
         </div>
 
-        <Panel index="01" title="Rank" status="database">
+        <Panel title="Rank" status="database">
           {progress ? (
             <div className="prose">
               <p>
@@ -113,7 +111,7 @@ export default async function AgentProfilePage({
           )}
         </Panel>
 
-        <Panel index="02" title="Induction quests" status="database">
+        <Panel title="Induction quests" status="database">
           {track.length ? (
             <ol className="prose" style={{ margin: 0 }}>
               {track.map((q) => (
@@ -133,7 +131,7 @@ export default async function AgentProfilePage({
           )}
         </Panel>
 
-        <Panel index="03" title="Badges" status="database">
+        <Panel title="Badges" status="database">
           {earned.length ? (
             <ul className="prose" style={{ margin: 0 }}>
               {earned.map((a) => (

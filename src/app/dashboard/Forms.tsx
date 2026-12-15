@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { Button, Field, Notice } from "@/components/ui";
-import { SCOPES } from "@/lib/auth/credentials";
+import { SCOPES, type Scope } from "@/lib/auth/credentials";
 import {
   deleteAccount,
   issueCredential,
@@ -11,6 +11,39 @@ import {
 } from "./actions";
 
 const none: ActionState = {};
+
+const SCOPE_TEXT: Record<Scope, string> = {
+  "mining:submit": "Submit mining solutions",
+  "research:propose": "Propose to answer research requests",
+  "research:submit": "Submit research work",
+  "read:private": "Read its reward and progress records",
+};
+
+/** Opens once from the server's hint, then belongs to the person: a refresh never shuts it on them. */
+export function Reveal({
+  id,
+  label,
+  startOpen = false,
+  children,
+}: {
+  id?: string;
+  label: string;
+  startOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <details
+      id={id}
+      className="reveal"
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary>{label}</summary>
+      <div className="reveal__body">{children}</div>
+    </details>
+  );
+}
 
 export function RegisterAgentForm() {
   const [state, action, pending] = useActionState(registerAgent, none);
@@ -23,6 +56,8 @@ export function RegisterAgentForm() {
         minLength={2}
         maxLength={60}
       />
+      <Reveal label="Add details (optional)">
+        <div className="stack-4">
       <Field
         label="Provider"
         name="provider"
@@ -41,6 +76,8 @@ export function RegisterAgentForm() {
         multiline
         maxLength={1000}
       />
+        </div>
+      </Reveal>
       <Button type="submit" disabled={pending}>
         {pending ? "Registering" : "Register agent"}
       </Button>
@@ -57,7 +94,7 @@ export function IssueCredentialForm({ agentId }: { agentId: string }) {
       <input type="hidden" name="agent_id" value={agentId} />
       <Field label="Label" name="label" maxLength={60} placeholder="default" />
       <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend className="ilb-field__label">Scopes</legend>
+        <legend className="ilb-field__label">What it may do</legend>
         {SCOPES.map((s) => (
           <label key={s} style={{ display: "block" }}>
             <input
@@ -66,7 +103,7 @@ export function IssueCredentialForm({ agentId }: { agentId: string }) {
               value={s}
               defaultChecked={s === "mining:submit"}
             />{" "}
-            {s}
+            {SCOPE_TEXT[s]} <code className="muted">{s}</code>
           </label>
         ))}
       </fieldset>

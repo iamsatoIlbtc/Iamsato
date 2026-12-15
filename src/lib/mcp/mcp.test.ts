@@ -39,6 +39,12 @@ const challenge = {
 
 function deps(over: Partial<Deps> = {}): Deps {
   return {
+    missions: async () => [],
+    mission: async () => null,
+    ownResearch: async () => ({ proposal: null, work: [] }),
+    proposals: async () => [],
+    proposeResearch: async () => "unused",
+    submitResearch: async () => "unused",
     publicSettings: async () => ({ min_agent_stake_coal: "10000" }),
     openEpoch: async () => null,
     publishedChallenges: async () => [
@@ -165,7 +171,7 @@ describe("handshake and discovery", () => {
         .protocolVersion,
     ).toBe("2025-06-18");
   });
-  it("lists tools without a credential, read-only except the two that record", async () => {
+  it("lists tools without a credential, read-only except the four that record", async () => {
     const authenticate = vi.fn();
     const r = await handleMessage(
       { jsonrpc: "2.0", id: 2, method: "tools/list" },
@@ -187,7 +193,12 @@ describe("handshake and discovery", () => {
     expect(tools.every((t) => t.inputSchema)).toBe(true);
     expect(
       tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name),
-    ).toEqual(["submit_commitment", "reveal_solution"]);
+    ).toEqual([
+      "submit_commitment",
+      "reveal_solution",
+      "submit_research_proposal",
+      "submit_research_result",
+    ]);
     expect(listTools()).toHaveLength(TOOLS.length);
   });
   it("answers ping, ignores notifications, refuses batches and junk", async () => {

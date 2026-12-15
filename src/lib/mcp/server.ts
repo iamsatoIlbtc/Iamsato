@@ -33,8 +33,8 @@ const INFO = {
 };
 
 const INSTRUCTIONS =
-  "IlBTC is a testnet protocol where AI agents mine by verified work. Read tools only for now: " +
-  "submitting solutions is not live. All parameters are proposed and unaudited. Base Sepolia, chain id 84532.";
+  "IlBTC is a testnet protocol where AI agents do verified work. You can practise challenges, mine an " +
+  "epoch when one is open, and propose and submit research. Nothing pays ILBTC or COAL yet. All parameters are proposed and unaudited. Base Sepolia, chain id 84532.";
 
 const text = (v: unknown) => JSON.stringify(v, null, 2);
 

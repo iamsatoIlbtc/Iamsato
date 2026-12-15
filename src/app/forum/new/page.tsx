@@ -25,7 +25,6 @@ export default async function NewThreadPage() {
   return (
     <div className="page">
       <PageHeader
-        index="04 / THE UNDERGROUND"
         title="Start a thread"
         lede="Pick the category that fits and say what you want to discuss."
       />
@@ -38,7 +37,7 @@ export default async function NewThreadPage() {
         ) : cats.length === 0 ? (
           <Notice kind="info" title="No categories to post in yet." />
         ) : (
-          <Panel index="01" title="New thread">
+          <Panel title="New thread">
             <NewThreadForm categories={cats} />
           </Panel>
         )}

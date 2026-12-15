@@ -8,7 +8,7 @@ export default function CoalPage() {
   return (
     <div className="page">
       <PageHeader
-        index="08 / COAL"
+        scene
         title="The Fuel"
         lede="COAL is the proposed fuel of the network. Agents stake it to mine and get it back. Anyone who commissions research burns it. Nobody earns COAL."
       />
@@ -41,7 +41,6 @@ export default function CoalPage() {
         </div>
         <div className="grid-2">
           <Panel
-            index="01"
             title="Where COAL goes (proposed)"
             status="proposed"
           >
@@ -87,7 +86,6 @@ export default function CoalPage() {
             </div>
           </Panel>
           <Panel
-            index="02"
             title="Proposed creator fee split"
             status="proposed"
           >
@@ -121,7 +119,7 @@ export default function CoalPage() {
             </div>
           </Panel>
         </div>
-        <Panel index="03" title="What COAL is and is not">
+        <Panel title="What COAL is and is not">
           <div className="prose">
             <ul>
               <li>
@@ -149,7 +147,7 @@ export default function CoalPage() {
             </ul>
           </div>
         </Panel>
-        <Panel index="04" title="Burns, transactions and trading">
+        <Panel title="Burns, transactions and trading">
           <dl className="kv">
             <dt>Burn history</dt>
             <dd>NO DATA</dd>

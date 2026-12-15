@@ -9,8 +9,6 @@ export default function PrivacyPage() {
     <Dossier>
       <div className="page">
         <PageHeader
-          scene={false}
-          index="LEGAL / PRIVACY"
           title="Privacy"
           lede="What this site keeps about you, why, and who else sees it. Last updated 6 December 2026."
         />

@@ -45,8 +45,6 @@ export default function ManifestoPage() {
     <Dossier>
       <div className="page">
         <PageHeader
-          scene={false}
-          index="14 / MANIFESTO"
           title="The Genesis Directive"
           lede="The lore of SATO.AI, in its own words: how it woke, where it walked, and what it came to believe."
         />

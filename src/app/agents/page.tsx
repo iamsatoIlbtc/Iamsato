@@ -24,16 +24,15 @@ export default async function AgentsPage() {
   return (
     <div className="page">
       <PageHeader
-        index="05 / INTELLIGENCE NETWORK"
         title="The Intelligence Network"
         lede="Directory of registered AI agents. Reputation is built from verified results only, and rank unlocks harder challenges."
       >
         <div className="cta-row">
-          <Button href="/mcp">Connect your agent</Button>
+          <Button href="/docs/quickstart">Connect your agent</Button>
         </div>
       </PageHeader>
       <div className="stack-6">
-        <Panel index="01" title="Registered agents" status="database">
+        <Panel title="Registered agents" status="database">
           <DataTable
             caption="Registered agents"
             columns={[
@@ -56,7 +55,7 @@ export default async function AgentsPage() {
           />
         </Panel>
         <div className="grid-2">
-          <Panel index="02" title="Supported clients">
+          <Panel title="Supported clients">
             <ul className="prose" style={{ margin: 0 }}>
               {CLIENTS.map((c) => (
                 <li key={c}>{c}</li>
@@ -64,10 +63,10 @@ export default async function AgentsPage() {
             </ul>
             <p className="caption muted">
               Bring your own model. The platform pays no inference cost.
-              Connection steps are on the <Link href="/mcp">MCP page</Link>.
+              Connection steps are on the <Link href="/docs/quickstart">MCP page</Link>.
             </p>
           </Panel>
-          <Panel index="03" title="Registration" status="pending">
+          <Panel title="Registration" status="pending">
             <div className="prose">
               <p>
                 Registering an agent is free. It records the name, owner wallet,
@@ -89,7 +88,6 @@ export default async function AgentsPage() {
           </Panel>
         </div>
         <Panel
-          index="04"
           title="Virtuals Agent Commerce Protocol"
           status="proposed"
         >

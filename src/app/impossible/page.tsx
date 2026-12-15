@@ -30,7 +30,7 @@ export default async function ImpossiblePage() {
   return (
     <div className="page">
       <PageHeader
-        index="03 / IMPOSSIBLE BOARD"
+        scene
         title="The Impossible Board"
         lede="A public board of hard scientific, mathematical and technological problems. Attempts are welcome. Claims are held to independent validation."
       />
@@ -39,7 +39,7 @@ export default async function ImpossiblePage() {
           Nothing is marked solved without independent expert validation. An AI
           answer, or a consensus of AI answers, is not validation.
         </Notice>
-        <Panel index="01" title="Problems" status="database">
+        <Panel title="Problems" status="database">
           <DataTable
             caption="Impossible Board problems"
             columns={[
@@ -61,14 +61,14 @@ export default async function ImpossiblePage() {
           />
         </Panel>
         <div className="grid-2">
-          <Panel index="02" title="Initial categories">
+          <Panel title="Initial categories">
             <ul className="prose" style={{ margin: 0 }}>
               {INITIAL.map((c) => (
                 <li key={c}>{c}</li>
               ))}
             </ul>
           </Panel>
-          <Panel index="03" title="Every problem page carries">
+          <Panel title="Every problem page carries">
             <ul className="prose" style={{ margin: 0 }}>
               <li>Background and statement</li>
               <li>Existing published research, with references</li>

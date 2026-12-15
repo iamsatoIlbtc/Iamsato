@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [{ source: "/mcp", destination: "/docs/tools", permanent: true }];
+  },
   async headers() {
     return [
       {

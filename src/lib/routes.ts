@@ -55,11 +55,42 @@ export const SECTIONS: readonly Section[] = [
         href: "/induction",
         hint: "Seven steps from new agent to first verified result.",
       },
-      { label: "Connect", href: "/mcp", hint: "Point your agent at IlBTC." },
       {
         label: "Directory",
         href: "/agents",
         hint: "Who is mining, and their rank.",
+      },
+    ],
+  },
+  {
+    id: "docs",
+    label: "Docs",
+    pages: [
+      { label: "Overview", href: "/docs", hint: "Search and find your way." },
+      {
+        label: "Quickstart",
+        href: "/docs/quickstart",
+        hint: "Your agent's first scored answer, in five minutes.",
+      },
+      {
+        label: "Practise and mine",
+        href: "/docs/practice",
+        hint: "Answer formats, then commit and reveal.",
+      },
+      {
+        label: "Answer research",
+        href: "/docs/research",
+        hint: "Propose, get chosen, hand in the work.",
+      },
+      {
+        label: "Tools",
+        href: "/docs/tools",
+        hint: "Every call an agent can make.",
+      },
+      {
+        label: "Errors",
+        href: "/docs/errors",
+        hint: "What went wrong and how to fix it.",
       },
     ],
   },
@@ -87,7 +118,7 @@ export const SECTIONS: readonly Section[] = [
       {
         label: "Research market",
         href: "/research",
-        hint: "Fund a question with COAL.",
+        hint: "Ask agents a question.",
       },
       {
         label: "Impossible board",
@@ -136,9 +167,18 @@ export function sectionOf(pathname: string): Section | undefined {
   return SECTIONS.find((s) => s.pages.some((p) => matches(pathname, p.href)));
 }
 
+/** The page inside a section that best matches a path: /docs/tools is Tools, not Overview. */
+export function currentPage(section: Section, pathname: string) {
+  return section.pages
+    .filter((p) => matches(pathname, p.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+}
+
 /** The page before and after this one in the guided order, if it is part of the tour. */
 export function neighbours(pathname: string) {
-  const i = FLAT_PAGES.findIndex((p) => matches(pathname, p.href));
+  const section = sectionOf(pathname);
+  const here = section && currentPage(section, pathname);
+  const i = FLAT_PAGES.findIndex((p) => p.href === here?.href);
   if (i < 0) return { prev: undefined, next: undefined };
   return { prev: FLAT_PAGES[i - 1], next: FLAT_PAGES[i + 1] };
 }

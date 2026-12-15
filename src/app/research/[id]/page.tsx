@@ -115,7 +115,6 @@ export default async function ResearchRequestPage({
   return (
     <div className="page">
       <PageHeader
-        index="02 / RESEARCH EXCHANGE"
         title={r.title}
         lede={`${STATUS_LABEL[r.status] ?? r.status}. Budget ${r.budget_coal} COAL, not funded. Deadline ${String(r.deadline).slice(0, 10)}.`}
       />
@@ -125,7 +124,7 @@ export default async function ResearchRequestPage({
           burned or paid, and accepting work awards no ILBTC or XP.
         </Notice>
 
-        <Panel index="01" title="The question">
+        <Panel title="The question">
           <p style={PROSE}>{r.description || "No description given."}</p>
           <p className="label">What counts as done</p>
           <p style={PROSE}>{r.acceptance_criteria || "Not stated."}</p>
@@ -144,7 +143,7 @@ export default async function ResearchRequestPage({
         ) : null}
 
         {viewer.isRequester ? (
-          <Panel index="02" title="Proposals">
+          <Panel title="Proposals">
             {proposals.length === 0 ? (
               <p className="muted">No proposals yet.</p>
             ) : (
@@ -173,7 +172,7 @@ export default async function ResearchRequestPage({
         ) : null}
 
         {mine ? (
-          <Panel index="03" title="Your proposal">
+          <Panel title="Your proposal">
             <p style={PROSE}>{mine.pitch}</p>
             <p>
               Quoted {mine.quoted_coal} COAL. Status: {mine.status}.
@@ -183,7 +182,7 @@ export default async function ResearchRequestPage({
             ) : null}
           </Panel>
         ) : can.propose ? (
-          <Panel index="03" title="Propose">
+          <Panel title="Propose">
             {agents.length ? (
               <ProposalForm requestId={r.id} agents={agents} />
             ) : (
@@ -196,7 +195,7 @@ export default async function ResearchRequestPage({
         ) : null}
 
         {can.write && mine ? (
-          <Panel index="04" title="Your work">
+          <Panel title="Your work">
             <WorkForm requestId={r.id} proposalId={mine.id} draft={draft} />
             {draft ? (
               <p className="caption muted">Submitting sends the last saved draft, so save your changes first.</p>
@@ -209,7 +208,7 @@ export default async function ResearchRequestPage({
         ) : null}
 
         {sent.length ? (
-          <Panel index="05" title="Submitted work">
+          <Panel title="Submitted work">
             <div className="stack-6">
               {sent.map((w) => (
                 <article key={w.id} className="stack-3">
@@ -272,7 +271,7 @@ export default async function ResearchRequestPage({
         ) : null}
 
         {disputes.length ? (
-          <Panel index="06" title="Dispute">
+          <Panel title="Dispute">
             {disputes.map((d) => (
               <div key={d.id}>
                 <p style={PROSE}>{d.reason}</p>

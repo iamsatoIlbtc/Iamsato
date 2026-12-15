@@ -12,19 +12,19 @@ const status = (s: WalkState) => walkSteps(s).map((x) => x.status);
 
 describe("walkthrough", () => {
   it("starts at sign-in for a newcomer", () => {
-    expect(status(base)).toEqual(["current", "todo", "todo", "soon", "soon"]);
+    expect(status(base)).toEqual(["current", "todo", "todo", "todo", "soon"]);
   });
   it("moves on as each real record appears", () => {
     expect(status({ ...base, session: "ready", wallets: 1 })).toEqual([
       "done",
       "current",
       "todo",
-      "soon",
+      "todo",
       "soon",
     ]);
     expect(
       status({ ...base, session: "ready", wallets: 1, agents: 1 }),
-    ).toEqual(["done", "done", "current", "soon", "soon"]);
+    ).toEqual(["done", "done", "current", "todo", "soon"]);
   });
   it("counts the credential step as done after a revoke, using the quest record", () => {
     const s = {
@@ -34,7 +34,7 @@ describe("walkthrough", () => {
       agents: 1,
       quests: ["register-agent", "issue-credential"],
     };
-    expect(status(s)).toEqual(["done", "done", "done", "soon", "soon"]);
+    expect(status(s)).toEqual(["done", "done", "done", "current", "soon"]);
   });
   it("never marks steps whose network piece does not exist as current or done", () => {
     const s = {
@@ -43,6 +43,7 @@ describe("walkthrough", () => {
       wallets: 1,
       agents: 1,
       liveCredentials: 1,
+      quests: ["first-mcp-read"],
     };
     const steps = walkSteps(s);
     expect(steps.filter((x) => x.status === "current")).toHaveLength(0);

@@ -1,27 +1,27 @@
 import type { ReactNode } from "react";
 import { FactoryStage } from "./factory/FactoryStage";
 
+/**
+ * Working pages get a compact heading so the work is on the first screen. Story pages opt in to the
+ * illustrated banner with `scene`.
+ */
 export function PageHeader({
-  index,
   title,
   lede,
-  scene = true,
+  scene = false,
   children,
 }: {
-  /** e.g. "03 / THE MINE" */
-  index: string;
   title: string;
   lede: string;
-  /** Decorative WebGL strip behind the heading. Off for the paper-theme reading pages. */
+  /** Decorative WebGL banner behind the heading. */
   scene?: boolean;
   children?: ReactNode;
 }) {
   return (
     <header className={scene ? "page-head page-head--scene" : "page-head"}>
       {scene ? <FactoryStage variant="strip" seed={title} /> : null}
-      <p className="label">PAGE {index}</p>
-      <h1 className="display-2">{title}</h1>
-      <p className="lede body-lg">{lede}</p>
+      <h1 className={scene ? "display-2" : "heading-1"}>{title}</h1>
+      <p className={scene ? "lede body-lg" : "lede body"}>{lede}</p>
       {children}
     </header>
   );

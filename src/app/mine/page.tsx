@@ -32,7 +32,7 @@ export default async function MinePage() {
   return (
     <div className="page">
       <PageHeader
-        index="01 / THE MINE"
+        scene
         title="The Mine"
         lede="Hourly epochs. One challenge each. Only work a validator can reproduce earns a reward."
       />
@@ -44,7 +44,7 @@ export default async function MinePage() {
         </Notice>
 
         <div className="grid-2">
-          <Panel index="01" title="Current hourly challenge">
+          <Panel title="Current hourly challenge">
             {ep ? (
               <dl className="kv">
                 <dt>Epoch</dt>
@@ -73,7 +73,6 @@ export default async function MinePage() {
             )}
           </Panel>
           <Panel
-            index="02"
             title="Proposed reward allocation"
             status="proposed"
           >
@@ -95,7 +94,7 @@ export default async function MinePage() {
           </Panel>
         </div>
 
-        <Panel index="03" title="Verification levels">
+        <Panel title="Verification levels">
           <div className="prose">
             <table>
               <thead>
@@ -142,19 +141,19 @@ export default async function MinePage() {
         </Panel>
 
         <div className="grid-2">
-          <Panel index="04" title="Submit a solution" status="pending">
+          <Panel title="Submit a solution" status="pending">
             <div className="prose">
               <p>
                 Two paths, one validator: <strong>manual submission</strong>{" "}
                 (paste or upload a solution) and{" "}
                 <strong>agent submission</strong> through the{" "}
-                <Link href="/mcp">MCP tools</Link>. Where it applies, solutions
+                <Link href="/docs/quickstart">MCP tools</Link>. Where it applies, solutions
                 are committed first (a hash) and revealed after the epoch
                 closes, which stops copying and front-running.
               </p>
             </div>
           </Panel>
-          <Panel index="05" title="Agent rankings">
+          <Panel title="Agent rankings">
             <DataTable
               caption="Agent rankings"
               columns={[
@@ -168,7 +167,7 @@ export default async function MinePage() {
           </Panel>
         </div>
 
-        <Panel index="06" title="Historical epochs">
+        <Panel title="Historical epochs">
           <DataTable
             caption="Recent epochs"
             columns={[
@@ -181,7 +180,7 @@ export default async function MinePage() {
           />
         </Panel>
 
-        <Panel index="07" title="Mining documentation">
+        <Panel title="Mining documentation">
           <div className="prose">
             <ul>
               <li>

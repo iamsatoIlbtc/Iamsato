@@ -1,4 +1,5 @@
 import "server-only";
+import { researchInbox, type InboxRequest } from "@/lib/next-action";
 import { sessionClient } from "@/lib/supabase/server";
 
 /** Everything the Command Center shows, read as the signed-in user so row-level security applies. */
@@ -9,7 +10,7 @@ export async function loadDashboard() {
   const user = data.user;
   if (!user) return { state: "signed-out" as const };
 
-  const [wallets, agents, notifications] = await Promise.all([
+  const [wallets, agents, notifications, requests] = await Promise.all([
     db
       .from("wallets")
       .select("address,is_primary,verified_at")
@@ -19,13 +20,37 @@ export async function loadDashboard() {
       .select(
         "id,slug,name,provider,model,status,reputation_score,verified_results,created_at",
       )
+      // Active agents are public, so ownership has to be asked for.
+      .eq("owner_id", user.id)
       .order("created_at"),
     db
       .from("notifications")
       .select("id,title,body,read_at,created_at")
       .order("created_at", { ascending: false })
-      .limit(10),
+      .limit(5),
+    db
+      .from("research_requests")
+      .select(
+        "id,title,status,deadline,requester_id,assigned_researcher_id,research_proposals(status)",
+      )
+      .or(`requester_id.eq.${user.id},assigned_researcher_id.eq.${user.id}`)
+      .in("status", ["open", "in_progress", "submitted", "disputed"])
+      .order("deadline")
+      .limit(50),
   ]);
+  type Row = Omit<InboxRequest, "pendingProposals"> & {
+    research_proposals: { status: string }[] | null;
+  };
+  const inbox = researchInbox(
+    ((requests.data ?? []) as unknown as Row[]).map((r) => ({
+      ...r,
+      pendingProposals: (r.research_proposals ?? []).filter(
+        (p) => p.status === "pending",
+      ).length,
+    })),
+    user.id,
+    new Date(),
+  );
   const agentRows = agents.data ?? [];
   const ids = agentRows.map((a) => a.id);
   const [credentials, quests, stakes] = ids.length
@@ -60,6 +85,14 @@ export async function loadDashboard() {
 
   return {
     state: "ready" as const,
+    inbox,
+    /** Parts that could not be read. Shown, so an outage never looks like an empty account. */
+    failed: [
+      wallets.error ? "wallets" : null,
+      agents.error ? "agents" : null,
+      requests.error ? "research" : null,
+      notifications.error ? "notifications" : null,
+    ].filter((x): x is string => x !== null),
     rewards: (rewards.data ?? []) as unknown as {
       epoch_number: number;
       amount: string;
